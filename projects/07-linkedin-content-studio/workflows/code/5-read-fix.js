@@ -13,7 +13,7 @@ let fixed = false;
 if (!res.error && res.stop_reason === 'end_turn') {
   try {
     const a = JSON.parse(res.content.find((b) => b.type === 'text').text);
-    if (a.linkedin_post?.trim()) draft.linkedinText = a.linkedin_post.trim();
+    draft.posts = draft.posts.map((p) => ({ platform: p.platform, text: String((a.posts && a.posts[p.platform]) || '').trim() || p.text }));
     if (d.format === 'ARTICLE' && a.article?.trim()) draft.body = a.article.trim();
     if (a.title?.trim()) draft.title = a.title.trim();
     fixed = true;

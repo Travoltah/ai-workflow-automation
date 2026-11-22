@@ -19,4 +19,4 @@ try {
 }
 const reply = a.should_reply ? String(a.reply || '').trim() : '';
 const note = String(a.note || '').trim() || (a.should_reply ? '' : 'The AI suggests not replying.');
-return { json: { id: req.id, failed: false, reply, note, shouldLike: a.should_like === true, cost } };
+return { json: { id: req.id, platform: req.platform || 'LINKEDIN', failed: false, reply, note, shouldLike: a.should_like === true, cost } };

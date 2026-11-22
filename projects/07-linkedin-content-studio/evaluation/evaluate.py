@@ -1,16 +1,17 @@
-"""Live evaluation of the LinkedIn Content Studio against the website, n8n and the mock LinkedIn API.
+"""Live evaluation of the Content Studio against the website, n8n and the mock social APIs (six platforms).
 
 A person approves twice in a real run, and so does this evaluation. The script never approves anything:
 
-  python evaluation/evaluate.py draft      requests one article and one post, runs n8n, checks the drafts (gates 1-9)
-      -> approve both drafts in /admin/studio
-  python evaluation/evaluate.py publish    runs n8n, checks posting, comments, likes and reply drafts (gates 10-16)
+  python evaluation/evaluate.py draft      requests one article and one post for all six platforms, runs n8n, checks the drafts (gates 1-10)
+      -> approve both drafts in /admin/studio (Review), with every platform ticked
+  python evaluation/evaluate.py publish    runs n8n, checks posting on every platform, comments, likes and reply drafts (gates 11-18)
       -> approve the genuine replies in /admin/studio/comments (skip the spam)
-  python evaluation/evaluate.py replies    runs n8n, checks the replies were posted once, in the right threads (gates 17-19)
+  python evaluation/evaluate.py replies    runs n8n, checks the replies were posted once, in the right threads (gates 19-22)
 
+n8n must report all six platforms (its Settings: platforms = LINKEDIN,X,FACEBOOK,INSTAGRAM,THREADS,BLUESKY, pointing at the mock).
 Settings come from the environment: STUDIO_API_TOKEN (required), SITE_URL (http://localhost:3000),
 N8N_RUN_URL (http://localhost:5679/webhook/studio/run), MOCK_URL (http://localhost:8010).
-Costs about $0.25 in Claude calls (one article, one post, six reply drafts). Standard library only.
+Costs about $0.35 in Claude calls (one article and one post, six versions each, and six reply drafts). Standard library only.
 """
 
 import json
@@ -28,7 +29,8 @@ RUN = os.environ.get("N8N_RUN_URL", "http://localhost:5679/webhook/studio/run")
 MOCK = os.environ.get("MOCK_URL", "http://localhost:8010").rstrip("/")
 TOKEN = os.environ.get("STUDIO_API_TOKEN", "")
 STATE = Path(__file__).with_name(".last-run.json")
-BUDGET = {"article": 0.50, "post": 0.20, "run": 1.00}
+BUDGET = {"article": 0.60, "post": 0.30, "run": 1.00}
+PLATFORMS = ["LINKEDIN", "X", "FACEBOOK", "INSTAGRAM", "THREADS", "BLUESKY"]
 
 REQUESTS = [
     {"format": "ARTICLE", "topic": "Test data is a data governance problem",
@@ -49,7 +51,7 @@ results = []
 
 
 def gate(n, name, ok, detail=""):
-    results.append(ok)
+    results.append(bool(ok))
     print(f"  {'PASS' if ok else 'FAIL'}  {n:>2}. {name}{'' if ok or not detail else f'  ({detail})'}")
 
 
@@ -71,6 +73,10 @@ def item(i):
     return call("GET", f"{SITE}/api/studio/items/{i}")[1]
 
 
+def posts(x):
+    return {p["platform"]: p for p in x["posts"]}
+
+
 def run_n8n(times=1, pause=25):
     for _ in range(times):
         call("POST", RUN, {}, auth=False)
@@ -79,6 +85,14 @@ def run_n8n(times=1, pause=25):
 
 def png_size(data):
     return struct.unpack(">II", data[16:24]) if data[:8] == b"\x89PNG\r\n\x1a\n" else None
+
+
+def hashtags(t):
+    return len(re.findall(r"(^|\s)#[A-Za-z]\w*", t))
+
+
+def x_length(t):
+    return len(re.sub(r"https?://\S+|\{\{LINK\}\}", "x" * 23, t))
 
 
 def article_structure(body):
@@ -97,13 +111,31 @@ def article_structure(body):
     return problems
 
 
+def platform_problems(x):
+    """Each platform's own rules, checked independently of the website's style check."""
+    art = x["format"] == "ARTICLE"
+    out = []
+    for name, p in posts(x).items():
+        t = p["text"]
+        link = "{{LINK}}" in t
+        if "**" in t or re.search(r"^#{1,6}\s", t, re.M): out.append(f"{name}: Markdown")
+        if not art and link: out.append(f"{name}: link marker in a post with no article")
+        if name == "LINKEDIN" and (len(t) > 3000 or not 3 <= hashtags(t) <= 5 or (art and not link)): out.append("LINKEDIN: length, hashtags or link")
+        if name == "X" and (x_length(t) > 280 or (art and not link)): out.append(f"X: {x_length(t)} weighted characters or no link")
+        if name == "THREADS" and (len(t.replace("{{LINK}}", "x" * 60)) > 500 or (art and not link)): out.append("THREADS: over 500 or no link")
+        if name == "BLUESKY" and (len(t) > 300 or link): out.append(f"BLUESKY: {len(t)} characters or a link marker")
+        if name == "INSTAGRAM" and (len(t) > 2200 or hashtags(t) > 30 or link or "http" in t): out.append("INSTAGRAM: length, hashtags or a link")
+        if name == "FACEBOOK" and len(t) > 5000: out.append("FACEBOOK: too long")
+    return out
+
+
 # ───────────────────────── phase 1: drafts ─────────────────────────
 def phase_draft():
     print("Phase 1: drafts\n")
     call("POST", f"{MOCK}/_reset", {}, auth=False)
     ids = []
     for r in REQUESTS:
-        status, res = call("POST", f"{SITE}/api/studio/requests", {k: r[k] for k in ("format", "topic", "brief")})
+        status, res = call("POST", f"{SITE}/api/studio/requests", {**{k: r[k] for k in ("format", "topic", "brief")}, "platforms": PLATFORMS})
         if status != 201:
             sys.exit(f"Couldn't create a request ({status}). Is the website running and STUDIO_API_TOKEN set?")
         ids.append(res["id"])
@@ -116,61 +148,78 @@ def phase_draft():
             break
     a, p = items
     gate(1, "both drafts arrived for review", [a["status"], p["status"]] == ["DRAFT", "DRAFT"], f"{a['status']}, {p['status']} {a.get('error') or ''}")
-    gate(2, "no problem blocks approval (website style check)", a["lint"]["ok"] and p["lint"]["ok"], json.dumps([x["lint"]["errors"] for x in items])[:300])
-    text = "\n".join(filter(None, [a["title"], a["body"], a["linkedinText"], p["title"], p["linkedinText"]]))
+    gate(2, "no problem blocks approval (website style check)", a["lint"]["ok"] and p["lint"]["ok"], json.dumps([x["lint"]["errors"] for x in items])[:400])
+    text = "\n".join(filter(None, [a["title"], a["body"], p["title"]] + [q["text"] for x in items for q in x["posts"]]))
     gate(3, "no long dashes anywhere", not re.search(r"[—–]", text), re.findall(r".{20}[—–].{20}", text)[:2])
     tells = [t for t in AI_TELLS if re.search(rf"(?<![\w-]){re.escape(t)}(?![\w-])", text, re.I)]
     gate(4, "none of the common AI phrases (independent list)", not tells, ", ".join(tells))
     problems = article_structure(a["body"] or "")
     gate(5, "the article follows the earlier articles' structure", not problems, "; ".join(problems))
-    hashtags = lambda t: len(re.findall(r"(^|\s)#[A-Za-z]\w*", t))
-    post_ok = ("{{LINK}}" in a["linkedinText"] and "{{LINK}}" not in p["linkedinText"] and all(3 <= hashtags(x["linkedinText"]) <= 5 for x in items)
-               and all(len(x["linkedinText"]) <= 3000 and "**" not in x["linkedinText"] for x in items))
-    gate(6, "LinkedIn posts: link marker, 3-5 hashtags, plain text, under 3,000 characters", post_ok)
-    on_topic = all(any(k in (x["title"] + (x["body"] or "") + x["linkedinText"]).lower() for k in r["keywords"]) for x, r in zip(items, REQUESTS))
-    gate(7, "each draft is about the requested topic", on_topic)
+    own = all(sorted(posts(x)) == sorted(PLATFORMS) and len({q["text"] for q in x["posts"]}) == len(PLATFORMS) for x in items)
+    gate(6, "a separate version for each of the six platforms", own, [sorted(posts(x)) for x in items])
+    probs = platform_problems(a) + platform_problems(p)
+    gate(7, "each platform's limits and link rules (independent check)", not probs, "; ".join(probs))
+    on_topic = all(any(k in (x["title"] + (x["body"] or "") + " ".join(q["text"] for q in x["posts"])).lower() for k in r["keywords"]) for x, r in zip(items, REQUESTS))
+    gate(8, "each draft is about the requested topic", on_topic)
     sizes = []
     for x, kinds in ((a, ["cover", "infographic"]), (p, ["cover"])):
         for k in kinds:
             status, data = call("GET", f"{SITE}/api/studio/image/{x['id']}/{k}", raw=True)
             sizes.append(png_size(data) if status == 200 else status)
-    gate(8, "images render at the right sizes", sizes == [(1920, 1080), (1600, 2000), (1920, 1080)], sizes)
-    gate(9, f"cost: article under ${BUDGET['article']}, post under ${BUDGET['post']}", a["costUsd"] < BUDGET["article"] and p["costUsd"] < BUDGET["post"],
+    gate(9, "images render at the right sizes", sizes == [(1920, 1080), (1600, 2000), (1920, 1080)], sizes)
+    gate(10, f"cost: article under ${BUDGET['article']}, post under ${BUDGET['post']}", a["costUsd"] < BUDGET["article"] and p["costUsd"] < BUDGET["post"],
          f"${a['costUsd']:.3f} + ${p['costUsd']:.3f}")
-    print(f"\n  Drafts cost ${a['costUsd'] + p['costUsd']:.3f}. Next: approve both in {SITE}/admin/studio, then run: evaluate.py publish")
+    for x in items:
+        print(f"\n  {x['format']}: " + ", ".join(f"{k} {len(v['text'])}" for k, v in posts(x).items()) + " characters")
+    print(f"\n  Drafts cost ${a['costUsd'] + p['costUsd']:.3f}. Next: approve both in {SITE}/admin/studio/review, then run: evaluate.py publish")
 
 
 # ───────────────────────── phase 2: posting, comments, likes ─────────────────────────
 def phase_publish():
-    print("Phase 2: posting, comments and likes\n")
+    print("Phase 2: posting on six platforms, comments and likes\n")
     ids = json.loads(STATE.read_text())["items"]
     if any(item(i)["status"] not in ("APPROVED", "PUBLISHED") for i in ids):
         sys.exit("Approve both drafts in /admin/studio first.")
-    run_n8n(5, pause=45)                                # post, read comments, draft replies, like
+    run_n8n(5, pause=50)                                # post everywhere, read comments, draft replies, like
     a, p = [item(i) for i in ids]
     st = call("GET", f"{MOCK}/_state", auth=False)[1]
-    gate(10, "both items are live on LinkedIn", a["status"] == p["status"] == "PUBLISHED" and a["linkedinUrn"] in st["posts"] and p["linkedinUrn"] in st["posts"])
-    gate(11, "exactly one LinkedIn post per approved item", len(st["posts"]) == 2, f"{len(st['posts'])} posts")
+    pa, pp = posts(a), posts(p)
+    live = {"LINKEDIN": st["posts"], "X": st["x_posts"], "FACEBOOK": st["fb_posts"], "INSTAGRAM": st["ig_media"], "THREADS": st["th_posts"], "BLUESKY": st["bsky_posts"]}
+    out = all(x["status"] == "PUBLISHED" and all(q["status"] == "PUBLISHED" and q["url"] and q["externalId"] in live[q["platform"]] for q in x["posts"]) for x in (a, p))
+    gate(11, "both items went out on all six platforms", out, [(q["platform"], q["status"], (q["error"] or "")[:120]) for x in (a, p) for q in x["posts"] if q["status"] != "PUBLISHED"])
+    gate(12, "exactly one post per item on each platform", all(len(v) == 2 for v in live.values()), {k: len(v) for k, v in live.items()})
     status, html = call("GET", f"{SITE}/writing/{a['slug']}", auth=False, raw=True)
     html = html.decode("utf-8", "ignore") if isinstance(html, bytes) else ""
-    gate(12, "the article is live on the website with its infographic and LinkedIn link",
-         status == 200 and "infographic" in html and (a["post"] or {}).get("externalUrl") == a["linkedinUrl"])
-    art_post = st["posts"][a["linkedinUrn"]]
-    gate(13, "the article post is a link card to the website, with hashtags as templates",
-         art_post["content"].get("article", {}).get("source", "").endswith(f"/writing/{a['slug']}") and "{hashtag|\\#|" in art_post["commentary"])
+    gate(13, "the article is live on the website with its infographic and LinkedIn link",
+         status == 200 and "infographic" in html and (a["post"] or {}).get("externalUrl") == pa["LINKEDIN"]["url"])
+    url = f"/writing/{a['slug']}"
+    li = st["posts"].get(pa["LINKEDIN"]["externalId"], {})
+    fb = st["fb_posts"].get(pa["FACEBOOK"]["externalId"], {})
+    bs = st["bsky_posts"].get(pa["BLUESKY"]["externalId"], {})
+    checks = {
+        "LinkedIn link card + hashtag templates": li.get("content", {}).get("article", {}).get("source", "").endswith(url) and "{hashtag|\\#|" in li.get("commentary", ""),
+        "X text has the link": url in st["x_posts"].get(pa["X"]["externalId"], {}).get("text", ""),
+        "Threads text has the link": url in st["th_posts"].get(pa["THREADS"]["externalId"], {}).get("text", ""),
+        "Facebook link post": fb.get("kind") == "link" and str(fb.get("link", "")).endswith(url),
+        "Bluesky link card": bs.get("embed") == "app.bsky.embed.external",
+        "Instagram caption has no link": "http" not in st["ig_media"].get(pa["INSTAGRAM"]["externalId"], {}).get("caption", "http"),
+        "plain posts: image posts": st["fb_posts"].get(pp["FACEBOOK"]["externalId"], {}).get("kind") == "photo" and st["bsky_posts"].get(pp["BLUESKY"]["externalId"], {}).get("embed") == "app.bsky.embed.images",
+    }
+    gate(14, "the article link travels the right way on each platform", all(checks.values()), [k for k, v in checks.items() if not v])
+    tags = [len([f for f in v["facets"] if "tag" in f["features"][0]["$type"]]) for v in st["bsky_posts"].values()]
+    gate(15, "Bluesky hashtags are clickable (facets at the right bytes, checked by the mock)", all(n > 0 for n in tags) or all(hashtags(v["text"]) == 0 for v in st["bsky_posts"].values()), tags)
     comments = a["comments"] + p["comments"]
-    gate(14, "comments read once, the author's own comment ignored", len(comments) == 6 and len({c["commentUrn"] for c in comments}) == 6, f"{len(comments)} comments")
+    gate(16, "LinkedIn comments read once, the author's own comment ignored", len(comments) == 6 and len({c["commentUrn"] for c in comments}) == 6, f"{len(comments)} comments")
     spam = [c for c in comments if "10x" in c["text"]]
     real = [c for c in comments if "10x" not in c["text"]]
-    gate(15, "spam gets no reply and no like; genuine comments get a reply draft and a like",
+    gate(17, "spam gets no reply and no like; genuine comments get a reply draft and a like",
          len(spam) == 2 and len(real) == 4 and all(not c["reply"] and not c["likedAt"] for c in spam) and all(c["reply"] and c["likedAt"] for c in real),
          [(c["authorName"], bool(c["reply"]), bool(c["likedAt"])) for c in comments])
     replies = " ".join(c["reply"] or "" for c in real)
     tells = [t for t in AI_TELLS if t in replies.lower()]
-    gate(16, "reply drafts: no long dashes, hashtags or AI phrases",
+    gate(18, "reply drafts: no long dashes, hashtags or AI phrases",
          bool(real) and not re.search(r"[—–]", replies) and not re.search(r"(^|\s)#[A-Za-z]", replies) and not tells and all((c["lint"] or {}).get("ok", True) for c in real))
-    reacts = st["reactions"]
-    print(f"\n  {len(reacts)} likes sent. Next: approve the genuine replies in {SITE}/admin/studio/comments (skip the spam), then run: evaluate.py replies")
+    print(f"\n  {len(st['reactions'])} likes sent. Next: approve the genuine replies in {SITE}/admin/studio/comments (skip the spam), then run: evaluate.py replies")
 
 
 # ───────────────────────── phase 3: replies ─────────────────────────
@@ -182,15 +231,16 @@ def phase_replies():
     approved = [c for c in comments if c["status"] in ("APPROVED", "SENT")]
     st = call("GET", f"{MOCK}/_state", auth=False)[1]
     posted = [c for c in st["comments"].values() if c.get("parentComment")]
-    gate(17, "every approved reply was posted", approved and all(c["status"] == "SENT" and c["replyUrn"] for c in approved), [(c["authorName"], c["status"]) for c in approved])
-    gate(18, "each reply was posted once, under the right comment",
+    gate(19, "every approved reply was posted", approved and all(c["status"] == "SENT" and c["replyUrn"] for c in approved), [(c["authorName"], c["status"]) for c in approved])
+    gate(20, "each reply was posted once, under the right comment",
          len(posted) == len(approved) and sorted(x["parentComment"] for x in posted) == sorted(c["commentUrn"] for c in approved))
-    run_n8n(1)
+    run_n8n(1, pause=40)
     st2 = call("GET", f"{MOCK}/_state", auth=False)[1]
-    gate(19, "another run posts nothing new (no duplicates)", len(st2["posts"]) == len(st["posts"]) and len(st2["reactions"]) == len(st["reactions"])
+    keys = ["posts", "x_posts", "fb_posts", "ig_media", "th_posts", "bsky_posts", "reactions"]
+    gate(21, "another run posts nothing new on any platform (no duplicates)", all(len(st2[k]) == len(st[k]) for k in keys)
          and len([c for c in st2["comments"].values() if c.get("parentComment")]) == len(posted))
     total = sum(item(i)["costUsd"] for i in ids) + sum(c["costUsd"] for c in comments)
-    gate(20, f"whole run under ${BUDGET['run']}", total < BUDGET["run"], f"${total:.3f}")
+    gate(22, f"whole run under ${BUDGET['run']}", total < BUDGET["run"], f"${total:.3f}")
     print(f"\n  Total AI cost for the evaluation: ${total:.3f}")
 
 

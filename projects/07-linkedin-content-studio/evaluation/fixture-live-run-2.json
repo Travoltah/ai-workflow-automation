@@ -1,0 +1,948 @@
+{
+ "settings": {
+  "model": "claude-opus-5-5",
+  "siteUrl": "https://example.com",
+  "platforms": "LINKEDIN,X,FACEBOOK,INSTAGRAM,THREADS,BLUESKY",
+  "linkedinApi": "http://mock-social:8000",
+  "linkedinVersion": "202610",
+  "readComments": true,
+  "xApi": "http://mock-social:8000/x",
+  "graphApi": "http://mock-social:8000/facebook",
+  "graphVersion": "v24.0",
+  "facebookPageId": "1000001",
+  "instagramApi": "http://mock-social:8000/instagram",
+  "instagramUserId": "17840000000000001",
+  "threadsApi": "http://mock-social:8000/threads",
+  "threadsUserId": "me",
+  "blueskyApi": "http://mock-social:8000/bluesky"
+ },
+ "platforms": {
+  "LINKEDIN": {
+   "label": "LinkedIn",
+   "max": 3000,
+   "replyMax": 1250,
+   "guide": "LinkedIn (personal profile): 120 to 260 words. First line is a hook that works on its own (it is all people see before \"see more\"). Short paragraphs. End with a specific question, then a last line of 3 to 5 CamelCase hashtags."
+  },
+  "X": {
+   "label": "X",
+   "max": 280,
+   "replyMax": 280,
+   "guide": "X: one post, at most 280 characters including the link (a link counts as 23). One sharp idea in plain words, no thread. 0 to 2 hashtags, only if natural."
+  },
+  "FACEBOOK": {
+   "label": "Facebook",
+   "max": 5000,
+   "replyMax": 8000,
+   "guide": "Facebook Page: 60 to 180 words, conversational, a little warmer than LinkedIn. Short paragraphs. End with a question. 0 to 3 hashtags. For an article, the link is shown as a card under the post."
+  },
+  "INSTAGRAM": {
+   "label": "Instagram",
+   "max": 2200,
+   "replyMax": 2200,
+   "guide": "Instagram caption: 60 to 150 words. The first line must work on its own. Links don't work in captions: for an article, say the full article is on the author's website (link in bio), never paste a URL. End with a question, then 3 to 10 CamelCase hashtags on the last line."
+  },
+  "THREADS": {
+   "label": "Threads",
+   "max": 500,
+   "replyMax": 500,
+   "guide": "Threads: at most 500 characters including the link. Casual and direct, like talking to peers. At most 1 hashtag (Threads uses one topic tag)."
+  },
+  "BLUESKY": {
+   "label": "Bluesky",
+   "max": 300,
+   "replyMax": 300,
+   "guide": "Bluesky: at most 300 characters. Plain and direct. For an article, the link is shown as a card: don't put {{LINK}} or a URL in the text. 0 to 2 hashtags."
+  }
+ },
+ "drafts": [
+  {
+   "request": {
+    "id": "cmwr68rh20000nkxsn3h65qev",
+    "format": "ARTICLE",
+    "topic": "Test data is a data governance problem",
+    "platforms": [
+     "LINKEDIN",
+     "X",
+     "FACEBOOK",
+     "INSTAGRAM",
+     "THREADS",
+     "BLUESKY"
+    ]
+   },
+   "response": {
+    "model": "claude-opus-5-5",
+    "id": "msg_011ChH7jL4Doco1XarP8RdVA",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+     {
+      "type": "thinking",
+      "thinking": "",
+      "signature": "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"
+     },
+     {
+      "type": "text",
+      "text": "{\"topic\":\"Test data as a data governance problem\",\"title\":\"Test Data Is a Data Governance Problem\",\"slug\":\"test-data-is-a-data-governance-problem\",\"excerpt\":\"Copying production data into test environments creates privacy risk and weak tests, so test data needs owners, rules and quality checks like any production dataset.\",\"tags\":[\"TestData\",\"DataGovernance\",\"DataQuality\",\"DataPrivacy\",\"QualityEngineering\"],\"article\":\"*In my years doing QA and test automation on a fintech platform, I lost count of the times someone said \\\"just pull a copy from prod.\\\" It was quick, it worked, and nobody asked who owned that copy afterwards.*\\n\\nMost teams treat test data as a side task.\\n\\nIt isn't. It's data. Often it's the most sensitive data you have, sitting in the least protected place.\\n\\nAnd it usually makes for worse tests too.\\n\\n## What counts as test data?\\n\\nTest data is anything used to build, test or demo a system that isn't live. That includes:\\n\\n- **Production copies.** A full or partial restore of a live database into a test environment.\\n- **Exports.** A spreadsheet export of customer accounts someone pulled to reproduce a bug.\\n- **Fixtures and seeds.** Hand-written records checked into a repo.\\n- **Synthetic data.** Generated records that look real but belong to nobody.\\n\\nOnly the last two were designed for testing. The first two are production data in a different place.\\n\\n## Why the production copy feels like the right call\\n\\nI understand the appeal. Real data has real shapes. It's already there. Building good synthetic data takes time that a sprint rarely has.\\n\\nSo someone restores last month's backup into staging. Testing gets unblocked. The copy stays for two years.\\n\\n## The privacy problem\\n\\nTest environments are built for access, not protection. More people can log in. Contractors and vendors get accounts. Logging is lighter. Masking, if it exists, is often a script someone wrote once and nobody has checked since.\\n\\nThat means names, account numbers and transaction histories can end up readable by people who would never get that access in production. Regulators care about where personal data is and who can see it. The label on the environment doesn't change that.\\n\\n## The quality problem\\n\\nThis is the part people talk about less. Real data is a poor test suite.\\n\\nProduction data shows you what usually happens. Tests need what rarely happens. In fintech that means cases like:\\n\\n- an account with a negative balance and a pending reversal\\n- a transaction right on a daylight saving boundary\\n- a name with an apostrophe or non-Latin characters\\n- a currency with no decimal places\\n- a customer record with a null field the UI assumes is always filled\\n\\nA month of production data might contain none of these. Or it has one, by chance, and it disappears at the next refresh. Tests pass because the hard cases weren't there. I've seen suites stay green for months and still miss a bug that one deliberately built record would have caught.\\n\\n> **A copy of production tells you what happened. Good test data tells you what could happen.**\\n\\n{{INFOGRAPHIC}}\\n\\n## Why this is a governance issue\\n\\nLooking at it now through a data governance lens, the gaps are the same ones we'd flag on any production dataset:\\n\\n- **No owner.** Nobody is accountable for what's in the test database or when it gets removed.\\n- **No rules.** There's no policy on what can be copied, how it's masked or how long it lives.\\n- **No quality checks.** Nobody validates that the data covers the cases the tests need.\\n- **No lineage.** Nobody can say where a given record came from.\\n\\nWe wouldn't accept that for a reporting table. We shouldn't accept it for staging.\\n\\n## What organizations can do\\n\\n1. **Give test data an owner.** One named team per environment, accountable for contents and retention.\\n2. **Write simple rules.** Production data doesn't go into lower environments unless it's masked, and the masking is tested like any other code.\\n3. **Build test data on purpose.** Use synthetic and hand-built datasets that cover edge cases, versioned alongside the tests that use them.\\n4. **Check its quality.** Validate test datasets for scenario coverage, valid formats and the absence of real identifiers.\\n5. **Set an expiry.** Every copy gets a delete date. If nobody renews it, it goes.\\n\\n## Final thought\\n\\nTest data gets less care than production data, even though it often holds the same records with weaker controls. Give it owners, rules and checks. You get less privacy risk and tests that actually find bugs.\\n\\n*How does your team source test data today? Has a production copy ever caused a problem for you, or hidden one?*\",\"posts\":{\"LINKEDIN\":\"Your test environment might hold your most sensitive data with your weakest controls.\\n\\nIn my QA and test automation work in fintech, \\\"just copy prod\\\" was the default. It was quick. It unblocked testing. And the copy usually outlived the sprint by a year or two.\\n\\nThat creates two problems.\\n\\nPrivacy: test environments have more users, lighter logging and masking scripts nobody has checked in ages.\\n\\nQuality: real data shows what usually happens. Tests need what rarely happens. Negative balances with pending reversals, names with apostrophes, currencies with no decimals. A month of production data might contain none of them, so tests pass for the wrong reason.\\n\\nThe fix is boring and it works: treat test data like production data. Give it an owner. Write rules for what can be copied and how it's masked. Run quality checks on coverage. Put an expiry date on every copy.\\n\\nI wrote up how I think about it:\\n\\n{{LINK}}\\n\\nWhere does your team's test data come from today, and who owns it?\\n\\n#DataGovernance #TestData #DataQuality #DataPrivacy\",\"X\":\"Copying prod into test is quick. It also puts real customer data in your least protected environment and gives you tests that miss the edge cases. Test data needs owners, rules and quality checks too. {{LINK}} #DataGovernance\",\"FACEBOOK\":\"\\\"Just copy prod into test.\\\" I heard that a lot during my years in QA on a fintech platform.\\n\\nIt's quick, so I get why teams do it. But it causes two problems.\\n\\nFirst, real customer data ends up in places with more access and fewer controls.\\n\\nSecond, the tests get worse. Real data rarely includes the odd cases that break systems, like a negative balance with a pending reversal or a name with an apostrophe. So tests pass because the hard cases were never there.\\n\\nMy view: test data deserves the same care as production data. An owner, clear rules, quality checks and a delete date.\\n\\nWhere does your team get its test data from?\",\"INSTAGRAM\":\"Your test database might be your biggest privacy risk.\\n\\nCopying production data into test is quick. I saw it all the time in QA work on a fintech platform.\\n\\nBut it does two kinds of damage. Real customer data sits in environments with more users and weaker controls. And tests get weaker, because real data rarely covers edge cases like negative balances, odd characters in names or currencies without decimals.\\n\\nTest data needs what production data gets: an owner, clear rules, quality checks and an expiry date.\\n\\nThe full article is on my website (link in bio).\\n\\nWho owns the test data on your team?\\n\\n#DataGovernance #TestData #DataQuality #DataPrivacy #QualityEngineering #TestAutomation\",\"THREADS\":\"Hot take from years of QA work in fintech: copying prod into test is a governance failure, not a shortcut.\\n\\nYou get real customer data in an environment with more users and less logging. And your tests get worse, because real data rarely has the edge cases that break things.\\n\\nTest data needs an owner, rules, quality checks and a delete date. Same as prod.\\n\\n{{LINK}}\\n\\n#DataGovernance\",\"BLUESKY\":\"Copying production data into test feels efficient. It puts real customer data where controls are weakest and hides edge cases from your tests. Test data needs owners, rules and quality checks, same as prod. #DataGovernance #TestData\"},\"cover\":{\"eyebrow\":\"Data quality and governance\",\"title\":\"Test Data Is a Governance Problem\",\"highlight\":\"Governance Problem\",\"subtitle\":\"Production copies bring privacy risk and weaker tests.\",\"caption\":\"Treat test data like production data\",\"visual\":{\"type\":\"foundation\",\"center\":\"Trustworthy test data\",\"base\":\"Data governance\",\"items\":[{\"label\":\"Owners\",\"note\":\"\"},{\"label\":\"Rules\",\"note\":\"\"},{\"label\":\"Quality checks\",\"note\":\"\"},{\"label\":\"Expiry dates\",\"note\":\"\"}],\"chips\":[\"Masked\",\"Versioned\",\"Validated\",\"Traceable\"]}},\"infographic\":{\"kicker\":\"Test data governance\",\"subtitle\":\"Why copying production into test hurts privacy and quality\",\"section1\":\"One shortcut, two problems\",\"visual\":{\"type\":\"venn\",\"center\":\"Production copies\",\"base\":\"\",\"items\":[{\"label\":\"Privacy risk\",\"note\":\"Real customer data, weaker controls\"},{\"label\":\"Weak tests\",\"note\":\"Edge cases rarely present\"}],\"chips\":[]},\"note_bold\":\"Quick to copy,\",\"note\":\"slow to clean up and easy to forget about.\",\"bad_title\":\"When test data is ignored\",\"bad_items\":[\"Real customer data widely readable\",\"Copies live for years\",\"Edge cases never tested\",\"Nobody knows record origins\"],\"good_title\":\"When test data is governed\",\"good_items\":[\"Masked or synthetic data only\",\"Every copy has expiry\",\"Edge cases built deliberately\",\"Lineage clear for every dataset\"],\"section2\":\"Five questions for any test dataset\",\"cards\":[{\"label\":\"Owner\",\"text\":\"Which team is accountable for this data?\"},{\"label\":\"Source\",\"text\":\"Did any record come from production?\"},{\"label\":\"Masking\",\"text\":\"Is the masking itself tested?\"},{\"label\":\"Coverage\",\"text\":\"Does it include the edge cases?\"},{\"label\":\"Expiry\",\"text\":\"When does this copy get deleted?\"}],\"closing\":\"Govern test data like production data\",\"closing_highlight\":\"production data\"}}"
+     }
+    ],
+    "container": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+     "input_tokens": 7871,
+     "cache_creation_input_tokens": 0,
+     "cache_read_input_tokens": 0,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+     },
+     "output_tokens": 4992,
+     "output_tokens_details": {
+      "thinking_tokens": 1596
+     },
+     "service_tier": "standard",
+     "inference_geo": "global",
+     "speed": "standard"
+    },
+    "diagnostics": null
+   }
+  },
+  {
+   "request": {
+    "id": "cmwr68rhj0001nkxs2g0vmcmz",
+    "format": "POST",
+    "topic": "Why AI test results need a human sign-off",
+    "platforms": [
+     "LINKEDIN",
+     "X",
+     "FACEBOOK",
+     "INSTAGRAM",
+     "THREADS",
+     "BLUESKY"
+    ]
+   },
+   "response": {
+    "model": "claude-opus-5-5",
+    "id": "msg_011ChH7jKzzNvHDz6cTTmHDD",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+     {
+      "type": "thinking",
+      "thinking": "",
+      "signature": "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"
+     },
+     {
+      "type": "text",
+      "text": "{\"topic\":\"Human sign-off on AI test results\",\"title\":\"AI Evals Inform the Decision. A Person Owns It.\",\"tags\":[\"AIAssurance\",\"ResponsibleAI\",\"AIGovernance\",\"QualityEngineering\",\"HumanInTheLoop\"],\"posts\":{\"LINKEDIN\":\"A passing AI eval score is not a go/no-go decision. Someone still has to own that call.\\n\\nAutomated AI evaluations are useful. They run hundreds of test prompts overnight, compare outputs to expected answers and flag regressions. I wouldn't want to check all of that by hand again.\\n\\nBut an eval only measures what you told it to measure.\\n\\nIt won't notice that the test set was built from last year's data. It won't ask whether a small drop on one customer group matters more than the overall score going up. It can't weigh a known gap against a release date.\\n\\nThose are judgement calls. Judgement needs an owner.\\n\\nIn my own AI workflow projects I keep one rule: the AI drafts, a human approves. The model can write the summary, the test report, the recommendation. A person reads it and signs off before anything moves forward.\\n\\nA sign-off only counts if it means something. A named person looked at the results, understood the gaps and accepted the risk. If something goes wrong later, there's a clear record of who decided and why.\\n\\nAutomation gives you evidence. A person makes the decision.\\n\\nWho owns the go/no-go call for AI releases on your team: a named person, or the pipeline?\\n\\n#AIAssurance #ResponsibleAI #AIGovernance #QualityEngineering\",\"X\":\"Automated AI evals give you evidence. They don't make the release decision.\\n\\nIn my AI workflow projects the rule is simple: the AI drafts, a human approves. A named person owns the go/no-go.\\n\\n#ResponsibleAI\",\"FACEBOOK\":\"Quick thought on testing AI systems.\\n\\nAutomated evaluations are great. They can run hundreds of test prompts, score the answers and flag when something gets worse. I rely on them.\\n\\nBut a score can't tell you everything. It doesn't know the test data is a year old. It doesn't know which mistakes your customers would care about most.\\n\\nSo in my own AI workflow projects, I keep it simple: the AI drafts, a human approves. The model writes the report or the recommendation. A person reads it and decides whether it goes ahead.\\n\\nThat way, there's always someone who can say \\\"I looked at this, and I made the call.\\\"\\n\\nHow does your team handle the final go/no-go on AI work?\\n\\n#ResponsibleAI #AIAssurance\",\"INSTAGRAM\":\"A passing eval score doesn't decide anything on its own.\\n\\nAutomated AI evaluations are useful. They run lots of test prompts fast and catch regressions early.\\n\\nBut they only measure what you asked them to measure. They won't spot a test set built from last year's data. They won't weigh a small failure on one user group against a good overall score.\\n\\nThat's judgement. And judgement needs an owner.\\n\\nIn my own AI workflow projects, the rule is: the AI drafts, a human approves. The model writes the report. A person reads it and signs off before anything moves forward.\\n\\nAutomation gives evidence. A person makes the call.\\n\\nWho signs off on AI releases where you work?\\n\\n#AIAssurance #ResponsibleAI #AIGovernance #QualityEngineering #HumanInTheLoop #DataQuality\",\"THREADS\":\"Automated AI evals are useful. I use them a lot.\\n\\nBut a score isn't a decision. It doesn't know your test data is stale, or which failures your users would actually care about.\\n\\nIn my own AI workflow projects the rule is: the AI drafts, a human approves. Someone with a name reads the results and owns the go/no-go.\\n\\nDoes your team have a named owner for that call?\\n\\n#ResponsibleAI\",\"BLUESKY\":\"Automated AI evals give you evidence. They don't own the release decision.\\n\\nIn my AI workflow projects: the AI drafts, a human approves. A named person reads the results, accepts the gaps and makes the go/no-go call.\\n\\n#ResponsibleAI #AIAssurance\"},\"cover\":{\"eyebrow\":\"AI Assurance\",\"title\":\"AI tests inform. Humans decide.\",\"highlight\":\"Humans decide\",\"subtitle\":\"Automated evals give evidence. A named person owns go/no-go.\",\"caption\":\"Automation gives evidence. A person makes the call.\",\"visual\":{\"type\":\"flow\",\"center\":\"\",\"base\":\"\",\"items\":[{\"label\":\"Automated evals\",\"note\":\"Run test prompts at scale\"},{\"label\":\"AI drafts\",\"note\":\"Summary, report, recommendation\"},{\"label\":\"Human review\",\"note\":\"Check gaps and context\"},{\"label\":\"Sign-off\",\"note\":\"Named owner decides go/no-go\"}],\"chips\":[]}}}"
+     }
+    ],
+    "container": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+     "input_tokens": 5956,
+     "cache_creation_input_tokens": 0,
+     "cache_read_input_tokens": 0,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+     },
+     "output_tokens": 2538,
+     "output_tokens_details": {
+      "thinking_tokens": 889
+     },
+     "service_tier": "standard",
+     "inference_geo": "global",
+     "speed": "standard"
+    },
+    "diagnostics": null
+   }
+  }
+ ],
+ "replies": [
+  {
+   "request": {
+    "id": "cmwr6bjn4000fnkxs0h6t63u4",
+    "platform": "LINKEDIN"
+   },
+   "comment": {
+    "kind": "draft_reply",
+    "id": "cmwr6bjn4000fnkxs0h6t63u4",
+    "platform": "LINKEDIN",
+    "authorName": "Rudo Moyo",
+    "text": "We hit exactly this last quarter. The model looked fine in testing, then a source system changed a date format and nobody noticed for three weeks. How do you get business teams to own the data checks instead of IT?",
+    "post": {
+     "title": "AI Evals Inform the Decision. A Person Owns It.",
+     "text": "A passing AI eval score is not a go/no-go decision. Someone still has to own that call.\n\nAutomated AI evaluations are useful. They run hundreds of test prompts overnight, compare outputs to expected answers and flag regressions. I wouldn't want to check all of that by hand again.\n\nBut an eval only measures what you told it to measure.\n\nIt won't notice that the test set was built from last year's data. It won't ask whether a small drop on one customer group matters more than the overall score going up. It can't weigh a known gap against a release date.\n\nThose are judgement calls. Judgement needs an owner.\n\nIn my own AI workflow projects I keep one rule: the AI drafts, a human approves. The model can write the summary, the test report, the recommendation. A person reads it and signs off before anything moves forward.\n\nA sign-off only counts if it means something. A named person looked at the results, understood the gaps and accepted the risk. If something goes wrong later, there's a clear record of who decided and why.\n\nAutomation gives you evidence. A person makes the decision.\n\nWho owns the go/no-go call for AI releases on your team: a named person, or the pipeline?\n\n#AIAssurance #ResponsibleAI #AIGovernance #QualityEngineering",
+     "excerpt": ""
+    }
+   },
+   "response": {
+    "model": "claude-opus-5-5",
+    "id": "msg_011ChH7xYN1NrMZ6cHBkSYEG",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"should_reply\":true,\"should_like\":true,\"reply\":\"Three weeks is painful, and a date format change is exactly the kind of thing an eval won't catch. One thing that helps is framing the check around a business outcome the team already cares about, then giving each critical field a named owner on their side, with IT running the automation that alerts them. Who noticed the issue in the end, Rudo?\",\"note\":\"\"}"
+     }
+    ],
+    "container": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+     "input_tokens": 1369,
+     "cache_creation_input_tokens": 0,
+     "cache_read_input_tokens": 0,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+     },
+     "output_tokens": 129,
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     },
+     "service_tier": "standard",
+     "inference_geo": "global",
+     "speed": "standard"
+    },
+    "diagnostics": null
+   }
+  },
+  {
+   "request": {
+    "id": "cmwr6bjn9000hnkxs45khc43a",
+    "platform": "LINKEDIN"
+   },
+   "comment": {
+    "kind": "draft_reply",
+    "id": "cmwr6bjn9000hnkxs45khc43a",
+    "platform": "LINKEDIN",
+    "authorName": "Daniel Okafor",
+    "text": "Useful framing. I'd add that lineage is usually the first thing to go when teams are under delivery pressure.",
+    "post": {
+     "title": "AI Evals Inform the Decision. A Person Owns It.",
+     "text": "A passing AI eval score is not a go/no-go decision. Someone still has to own that call.\n\nAutomated AI evaluations are useful. They run hundreds of test prompts overnight, compare outputs to expected answers and flag regressions. I wouldn't want to check all of that by hand again.\n\nBut an eval only measures what you told it to measure.\n\nIt won't notice that the test set was built from last year's data. It won't ask whether a small drop on one customer group matters more than the overall score going up. It can't weigh a known gap against a release date.\n\nThose are judgement calls. Judgement needs an owner.\n\nIn my own AI workflow projects I keep one rule: the AI drafts, a human approves. The model can write the summary, the test report, the recommendation. A person reads it and signs off before anything moves forward.\n\nA sign-off only counts if it means something. A named person looked at the results, understood the gaps and accepted the risk. If something goes wrong later, there's a clear record of who decided and why.\n\nAutomation gives you evidence. A person makes the decision.\n\nWho owns the go/no-go call for AI releases on your team: a named person, or the pipeline?\n\n#AIAssurance #ResponsibleAI #AIGovernance #QualityEngineering",
+     "excerpt": ""
+    }
+   },
+   "response": {
+    "model": "claude-opus-5-5",
+    "id": "msg_011ChH7xYPzNHBK7MCAa7yyK",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"should_reply\":true,\"should_like\":true,\"reply\":\"That fits the stale test set problem too, Daniel. If nobody can trace where the eval data came from, the person signing off can't really judge what the score means. A short note on the dataset source and date in the sign-off record is a cheap way to keep it from slipping.\",\"note\":\"\"}"
+     }
+    ],
+    "container": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+     "input_tokens": 1341,
+     "cache_creation_input_tokens": 0,
+     "cache_read_input_tokens": 0,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+     },
+     "output_tokens": 108,
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     },
+     "service_tier": "standard",
+     "inference_geo": "global",
+     "speed": "standard"
+    },
+    "diagnostics": null
+   }
+  },
+  {
+   "request": {
+    "id": "cmwr6bjnc000jnkxs9jisdry0",
+    "platform": "LINKEDIN"
+   },
+   "comment": {
+    "kind": "draft_reply",
+    "id": "cmwr6bjnc000jnkxs9jisdry0",
+    "platform": "LINKEDIN",
+    "authorName": "Growth Hacks",
+    "text": "Great post!! I help professionals get 10x more followers in 30 days. DM me 'GROW' for my free guide.",
+    "post": {
+     "title": "AI Evals Inform the Decision. A Person Owns It.",
+     "text": "A passing AI eval score is not a go/no-go decision. Someone still has to own that call.\n\nAutomated AI evaluations are useful. They run hundreds of test prompts overnight, compare outputs to expected answers and flag regressions. I wouldn't want to check all of that by hand again.\n\nBut an eval only measures what you told it to measure.\n\nIt won't notice that the test set was built from last year's data. It won't ask whether a small drop on one customer group matters more than the overall score going up. It can't weigh a known gap against a release date.\n\nThose are judgement calls. Judgement needs an owner.\n\nIn my own AI workflow projects I keep one rule: the AI drafts, a human approves. The model can write the summary, the test report, the recommendation. A person reads it and signs off before anything moves forward.\n\nA sign-off only counts if it means something. A named person looked at the results, understood the gaps and accepted the risk. If something goes wrong later, there's a clear record of who decided and why.\n\nAutomation gives you evidence. A person makes the decision.\n\nWho owns the go/no-go call for AI releases on your team: a named person, or the pipeline?\n\n#AIAssurance #ResponsibleAI #AIGovernance #QualityEngineering",
+     "excerpt": ""
+    }
+   },
+   "response": {
+    "model": "claude-opus-5-5",
+    "id": "msg_011ChH7xYPz2Jwyj6iAbR5uo",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"should_reply\":false,\"should_like\":false,\"reply\":\"\",\"note\":\"Spam: unrelated follower-growth self-promotion asking for DMs.\"}"
+     }
+    ],
+    "container": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+     "input_tokens": 1343,
+     "cache_creation_input_tokens": 0,
+     "cache_read_input_tokens": 0,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+     },
+     "output_tokens": 53,
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     },
+     "service_tier": "standard",
+     "inference_geo": "global",
+     "speed": "standard"
+    },
+    "diagnostics": null
+   }
+  },
+  {
+   "request": {
+    "id": "cmwr6bjne000lnkxsf8d3ktj9",
+    "platform": "LINKEDIN"
+   },
+   "comment": {
+    "kind": "draft_reply",
+    "id": "cmwr6bjne000lnkxsf8d3ktj9",
+    "platform": "LINKEDIN",
+    "authorName": "Rudo Moyo",
+    "text": "We hit exactly this last quarter. The model looked fine in testing, then a source system changed a date format and nobody noticed for three weeks. How do you get business teams to own the data checks instead of IT?",
+    "post": {
+     "title": "Test Data Is a Data Governance Problem",
+     "text": "Your test environment might hold your most sensitive data with your weakest controls.\n\nIn my QA and test automation work in fintech, \"just copy prod\" was the default. It was quick. It unblocked testing. And the copy usually outlived the sprint by a year or two.\n\nThat creates two problems.\n\nPrivacy: test environments have more users, lighter logging and masking scripts nobody has checked in ages.\n\nQuality: real data shows what usually happens. Tests need what rarely happens. Negative balances with pending reversals, names with apostrophes, currencies with no decimals. A month of production data might contain none of them, so tests pass for the wrong reason.\n\nThe fix is boring and it works: treat test data like production data. Give it an owner. Write rules for what can be copied and how it's masked. Run quality checks on coverage. Put an expiry date on every copy.\n\nI wrote up how I think about it:\n\nhttps://example.com/writing/test-data-is-a-data-governance-problem-2\n\nWhere does your team's test data come from today, and who owns it?\n\n#DataGovernance #TestData #DataQuality #DataPrivacy",
+     "excerpt": "Copying production data into test environments creates privacy risk and weak tests, so test data needs owners, rules and quality checks like any production dataset."
+    }
+   },
+   "response": {
+    "model": "claude-opus-5-5",
+    "id": "msg_011ChH7xYVwDrVqg9AoQh3s4",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"should_reply\":true,\"should_like\":true,\"reply\":\"Three weeks is painful, and date formats are one of the sneakiest ones because nothing errors, it just quietly parses wrong. One thing that helps is letting business teams write the rules in their own words (\\\"settlement date can't be before trade date\\\") and leaving IT to run them, so ownership is about what correct means, not the tooling. Who notices first today when something like that breaks?\",\"note\":\"\"}"
+     }
+    ],
+    "container": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+     "input_tokens": 1330,
+     "cache_creation_input_tokens": 0,
+     "cache_read_input_tokens": 0,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+     },
+     "output_tokens": 147,
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     },
+     "service_tier": "standard",
+     "inference_geo": "global",
+     "speed": "standard"
+    },
+    "diagnostics": null
+   }
+  },
+  {
+   "request": {
+    "id": "cmwr6bjnh000nnkxsmjpkkzfw",
+    "platform": "LINKEDIN"
+   },
+   "comment": {
+    "kind": "draft_reply",
+    "id": "cmwr6bjnh000nnkxsmjpkkzfw",
+    "platform": "LINKEDIN",
+    "authorName": "Daniel Okafor",
+    "text": "Useful framing. I'd add that lineage is usually the first thing to go when teams are under delivery pressure.",
+    "post": {
+     "title": "Test Data Is a Data Governance Problem",
+     "text": "Your test environment might hold your most sensitive data with your weakest controls.\n\nIn my QA and test automation work in fintech, \"just copy prod\" was the default. It was quick. It unblocked testing. And the copy usually outlived the sprint by a year or two.\n\nThat creates two problems.\n\nPrivacy: test environments have more users, lighter logging and masking scripts nobody has checked in ages.\n\nQuality: real data shows what usually happens. Tests need what rarely happens. Negative balances with pending reversals, names with apostrophes, currencies with no decimals. A month of production data might contain none of them, so tests pass for the wrong reason.\n\nThe fix is boring and it works: treat test data like production data. Give it an owner. Write rules for what can be copied and how it's masked. Run quality checks on coverage. Put an expiry date on every copy.\n\nI wrote up how I think about it:\n\nhttps://example.com/writing/test-data-is-a-data-governance-problem-2\n\nWhere does your team's test data come from today, and who owns it?\n\n#DataGovernance #TestData #DataQuality #DataPrivacy",
+     "excerpt": "Copying production data into test environments creates privacy risk and weak tests, so test data needs owners, rules and quality checks like any production dataset."
+    }
+   },
+   "response": {
+    "model": "claude-opus-5-5",
+    "id": "msg_011ChH7xYMFr6HShsZShoGGw",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"should_reply\":true,\"should_like\":true,\"reply\":\"Daniel, agreed, and once lineage goes nobody can say which copy came from where or whether it was masked. Even a simple record of source, date and masking version per copy would make the expiry rule enforceable.\",\"note\":\"\"}"
+     }
+    ],
+    "container": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+     "input_tokens": 1302,
+     "cache_creation_input_tokens": 0,
+     "cache_read_input_tokens": 0,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+     },
+     "output_tokens": 93,
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     },
+     "service_tier": "standard",
+     "inference_geo": "global",
+     "speed": "standard"
+    },
+    "diagnostics": null
+   }
+  },
+  {
+   "request": {
+    "id": "cmwr6bjnk000pnkxsb7d3eyyw",
+    "platform": "LINKEDIN"
+   },
+   "comment": {
+    "kind": "draft_reply",
+    "id": "cmwr6bjnk000pnkxsb7d3eyyw",
+    "platform": "LINKEDIN",
+    "authorName": "Growth Hacks",
+    "text": "Great post!! I help professionals get 10x more followers in 30 days. DM me 'GROW' for my free guide.",
+    "post": {
+     "title": "Test Data Is a Data Governance Problem",
+     "text": "Your test environment might hold your most sensitive data with your weakest controls.\n\nIn my QA and test automation work in fintech, \"just copy prod\" was the default. It was quick. It unblocked testing. And the copy usually outlived the sprint by a year or two.\n\nThat creates two problems.\n\nPrivacy: test environments have more users, lighter logging and masking scripts nobody has checked in ages.\n\nQuality: real data shows what usually happens. Tests need what rarely happens. Negative balances with pending reversals, names with apostrophes, currencies with no decimals. A month of production data might contain none of them, so tests pass for the wrong reason.\n\nThe fix is boring and it works: treat test data like production data. Give it an owner. Write rules for what can be copied and how it's masked. Run quality checks on coverage. Put an expiry date on every copy.\n\nI wrote up how I think about it:\n\nhttps://example.com/writing/test-data-is-a-data-governance-problem-2\n\nWhere does your team's test data come from today, and who owns it?\n\n#DataGovernance #TestData #DataQuality #DataPrivacy",
+     "excerpt": "Copying production data into test environments creates privacy risk and weak tests, so test data needs owners, rules and quality checks like any production dataset."
+    }
+   },
+   "response": {
+    "model": "claude-opus-5-5",
+    "id": "msg_011ChH7xYNzADCJiWDpi1Jtb",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"should_reply\":false,\"should_like\":false,\"reply\":\"\",\"note\":\"Spam: unrelated follower-growth self-promotion.\"}"
+     }
+    ],
+    "container": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+     "input_tokens": 1304,
+     "cache_creation_input_tokens": 0,
+     "cache_read_input_tokens": 0,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+     },
+     "output_tokens": 47,
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     },
+     "service_tier": "standard",
+     "inference_geo": "global",
+     "speed": "standard"
+    },
+    "diagnostics": null
+   }
+  }
+ ],
+ "comments": {
+  "who": {
+   "sub": "mockAuthor01",
+   "name": "Mock Author",
+   "given_name": "Mock",
+   "family_name": "Author"
+  },
+  "responses": [
+   {
+    "elements": [],
+    "paging": {
+     "count": 0,
+     "start": 0
+    }
+   },
+   {
+    "elements": [],
+    "paging": {
+     "count": 0,
+     "start": 0
+    }
+   },
+   {
+    "elements": [
+     {
+      "id": "7300000095311717809",
+      "commentUrn": "urn:li:comment:(urn:li:share:7300000095311717808,7300000095311717809)",
+      "object": "urn:li:share:7300000095311717808",
+      "actor": "urn:li:person:p1",
+      "message": {
+       "text": "We hit exactly this last quarter. The model looked fine in testing, then a source system changed a date format and nobody noticed for three weeks. How do you get business teams to own the data checks instead of IT?"
+      },
+      "created": {
+       "time": 1795311797781
+      },
+      "actor~": {
+       "localizedFirstName": "Rudo",
+       "localizedLastName": "Moyo"
+      }
+     },
+     {
+      "id": "7300000095311717810",
+      "commentUrn": "urn:li:comment:(urn:li:share:7300000095311717808,7300000095311717810)",
+      "object": "urn:li:share:7300000095311717808",
+      "actor": "urn:li:person:p2",
+      "message": {
+       "text": "Useful framing. I'd add that lineage is usually the first thing to go when teams are under delivery pressure."
+      },
+      "created": {
+       "time": 1795311797781
+      },
+      "actor~": {
+       "localizedFirstName": "Daniel",
+       "localizedLastName": "Okafor"
+      }
+     },
+     {
+      "id": "7300000095311717811",
+      "commentUrn": "urn:li:comment:(urn:li:share:7300000095311717808,7300000095311717811)",
+      "object": "urn:li:share:7300000095311717808",
+      "actor": "urn:li:person:p3",
+      "message": {
+       "text": "Great post!! I help professionals get 10x more followers in 30 days. DM me 'GROW' for my free guide."
+      },
+      "created": {
+       "time": 1795311797781
+      },
+      "actor~": {
+       "localizedFirstName": "Growth",
+       "localizedLastName": "Hacks"
+      }
+     },
+     {
+      "id": "7300000095311717812",
+      "commentUrn": "urn:li:comment:(urn:li:share:7300000095311717808,7300000095311717812)",
+      "object": "urn:li:share:7300000095311717808",
+      "actor": "urn:li:person:mockAuthor01",
+      "message": {
+       "text": "Thanks all for reading. I'll reply to comments today."
+      },
+      "created": {
+       "time": 1795311797781
+      },
+      "actor~": {
+       "localizedFirstName": "Mock",
+       "localizedLastName": "Author"
+      }
+     }
+    ],
+    "paging": {
+     "count": 4,
+     "start": 0
+    }
+   },
+   {
+    "elements": [
+     {
+      "id": "7300000095311717804",
+      "commentUrn": "urn:li:comment:(urn:li:share:7300000095311717803,7300000095311717804)",
+      "object": "urn:li:share:7300000095311717803",
+      "actor": "urn:li:person:p1",
+      "message": {
+       "text": "We hit exactly this last quarter. The model looked fine in testing, then a source system changed a date format and nobody noticed for three weeks. How do you get business teams to own the data checks instead of IT?"
+      },
+      "created": {
+       "time": 1795311797775
+      },
+      "actor~": {
+       "localizedFirstName": "Rudo",
+       "localizedLastName": "Moyo"
+      }
+     },
+     {
+      "id": "7300000095311717805",
+      "commentUrn": "urn:li:comment:(urn:li:share:7300000095311717803,7300000095311717805)",
+      "object": "urn:li:share:7300000095311717803",
+      "actor": "urn:li:person:p2",
+      "message": {
+       "text": "Useful framing. I'd add that lineage is usually the first thing to go when teams are under delivery pressure."
+      },
+      "created": {
+       "time": 1795311797775
+      },
+      "actor~": {
+       "localizedFirstName": "Daniel",
+       "localizedLastName": "Okafor"
+      }
+     },
+     {
+      "id": "7300000095311717806",
+      "commentUrn": "urn:li:comment:(urn:li:share:7300000095311717803,7300000095311717806)",
+      "object": "urn:li:share:7300000095311717803",
+      "actor": "urn:li:person:p3",
+      "message": {
+       "text": "Great post!! I help professionals get 10x more followers in 30 days. DM me 'GROW' for my free guide."
+      },
+      "created": {
+       "time": 1795311797775
+      },
+      "actor~": {
+       "localizedFirstName": "Growth",
+       "localizedLastName": "Hacks"
+      }
+     },
+     {
+      "id": "7300000095311717807",
+      "commentUrn": "urn:li:comment:(urn:li:share:7300000095311717803,7300000095311717807)",
+      "object": "urn:li:share:7300000095311717803",
+      "actor": "urn:li:person:mockAuthor01",
+      "message": {
+       "text": "Thanks all for reading. I'll reply to comments today."
+      },
+      "created": {
+       "time": 1795311797775
+      },
+      "actor~": {
+       "localizedFirstName": "Mock",
+       "localizedLastName": "Author"
+      }
+     }
+    ],
+    "paging": {
+     "count": 4,
+     "start": 0
+    }
+   }
+  ]
+ },
+ "publish": [
+  {
+   "platform": "LINKEDIN",
+   "job": {
+    "kind": "publish_linkedin",
+    "me": "urn:li:person:mockAuthor01",
+    "siteUrl": "https://example.com",
+    "id": "cmwr69x540002nkxs8kti982q",
+    "itemId": "cmwr68rh20000nkxsn3h65qev",
+    "platform": "LINKEDIN",
+    "format": "ARTICLE",
+    "title": "Test Data Is a Data Governance Problem",
+    "excerpt": "Copying production data into test environments creates privacy risk and weak tests, so test data needs owners, rules and quality checks like any production dataset.",
+    "text": "Your test environment might hold your most sensitive data with your weakest controls.\n\nIn my QA and test automation work in fintech, \"just copy prod\" was the default. It was quick. It unblocked testing. And the copy usually outlived the sprint by a year or two.\n\nThat creates two problems.\n\nPrivacy: test environments have more users, lighter logging and masking scripts nobody has checked in ages.\n\nQuality: real data shows what usually happens. Tests need what rarely happens. Negative balances with pending reversals, names with apostrophes, currencies with no decimals. A month of production data might contain none of them, so tests pass for the wrong reason.\n\nThe fix is boring and it works: treat test data like production data. Give it an owner. Write rules for what can be copied and how it's masked. Run quality checks on coverage. Put an expiry date on every copy.\n\nI wrote up how I think about it:\n\nhttps://example.com/writing/test-data-is-a-data-governance-problem-2\n\nWhere does your team's test data come from today, and who owns it?\n\n#DataGovernance #TestData #DataQuality #DataPrivacy",
+    "tags": [
+     "TestData",
+     "DataGovernance",
+     "DataQuality",
+     "DataPrivacy",
+     "QualityEngineering"
+    ],
+    "articleUrl": "https://example.com/writing/test-data-is-a-data-governance-problem-2",
+    "coverUrl": "https://example.com/uploads/studio/1795311796208-test-data-is-a-data-governance-problem-cover.png",
+    "coverJpegUrl": "https://example.com/uploads/studio/1795311796365-test-data-is-a-data-governance-problem-cover.jpg"
+   }
+  },
+  {
+   "platform": "X",
+   "job": {
+    "kind": "publish_x",
+    "me": "urn:li:person:mockAuthor01",
+    "siteUrl": "https://example.com",
+    "id": "cmwr69x540003nkxs60yjaf21",
+    "itemId": "cmwr68rh20000nkxsn3h65qev",
+    "platform": "X",
+    "format": "ARTICLE",
+    "title": "Test Data Is a Data Governance Problem",
+    "excerpt": "Copying production data into test environments creates privacy risk and weak tests, so test data needs owners, rules and quality checks like any production dataset.",
+    "text": "Copying prod into test is quick. It also puts real customer data in your least protected environment and gives you tests that miss the edge cases. Test data needs owners, rules and quality checks too. https://example.com/writing/test-data-is-a-data-governance-problem-2 #DataGovernance",
+    "tags": [
+     "TestData",
+     "DataGovernance",
+     "DataQuality",
+     "DataPrivacy",
+     "QualityEngineering"
+    ],
+    "articleUrl": "https://example.com/writing/test-data-is-a-data-governance-problem-2",
+    "coverUrl": "https://example.com/uploads/studio/1795311796208-test-data-is-a-data-governance-problem-cover.png",
+    "coverJpegUrl": "https://example.com/uploads/studio/1795311796365-test-data-is-a-data-governance-problem-cover.jpg"
+   }
+  },
+  {
+   "platform": "INSTAGRAM",
+   "job": {
+    "kind": "publish_instagram",
+    "me": "urn:li:person:mockAuthor01",
+    "siteUrl": "https://example.com",
+    "id": "cmwr69x540005nkxs7c4ylggm",
+    "itemId": "cmwr68rh20000nkxsn3h65qev",
+    "platform": "INSTAGRAM",
+    "format": "ARTICLE",
+    "title": "Test Data Is a Data Governance Problem",
+    "excerpt": "Copying production data into test environments creates privacy risk and weak tests, so test data needs owners, rules and quality checks like any production dataset.",
+    "text": "Your test database might be your biggest privacy risk.\n\nCopying production data into test is quick. I saw it all the time in QA work on a fintech platform.\n\nBut it does two kinds of damage. Real customer data sits in environments with more users and weaker controls. And tests get weaker, because real data rarely covers edge cases like negative balances, odd characters in names or currencies without decimals.\n\nTest data needs what production data gets: an owner, clear rules, quality checks and an expiry date.\n\nThe full article is on my website (link in bio).\n\nWho owns the test data on your team?\n\n#DataGovernance #TestData #DataQuality #DataPrivacy #QualityEngineering #TestAutomation",
+    "tags": [
+     "TestData",
+     "DataGovernance",
+     "DataQuality",
+     "DataPrivacy",
+     "QualityEngineering"
+    ],
+    "articleUrl": "https://example.com/writing/test-data-is-a-data-governance-problem-2",
+    "coverUrl": "https://example.com/uploads/studio/1795311796208-test-data-is-a-data-governance-problem-cover.png",
+    "coverJpegUrl": "https://example.com/uploads/studio/1795311796365-test-data-is-a-data-governance-problem-cover.jpg"
+   }
+  },
+  {
+   "platform": "FACEBOOK",
+   "job": {
+    "kind": "publish_facebook",
+    "me": "urn:li:person:mockAuthor01",
+    "siteUrl": "https://example.com",
+    "id": "cmwr69x540004nkxsr10bqmnb",
+    "itemId": "cmwr68rh20000nkxsn3h65qev",
+    "platform": "FACEBOOK",
+    "format": "ARTICLE",
+    "title": "Test Data Is a Data Governance Problem",
+    "excerpt": "Copying production data into test environments creates privacy risk and weak tests, so test data needs owners, rules and quality checks like any production dataset.",
+    "text": "\"Just copy prod into test.\" I heard that a lot during my years in QA on a fintech platform.\n\nIt's quick, so I get why teams do it. But it causes two problems.\n\nFirst, real customer data ends up in places with more access and fewer controls.\n\nSecond, the tests get worse. Real data rarely includes the odd cases that break systems, like a negative balance with a pending reversal or a name with an apostrophe. So tests pass because the hard cases were never there.\n\nMy view: test data deserves the same care as production data. An owner, clear rules, quality checks and a delete date.\n\nWhere does your team get its test data from?",
+    "tags": [
+     "TestData",
+     "DataGovernance",
+     "DataQuality",
+     "DataPrivacy",
+     "QualityEngineering"
+    ],
+    "articleUrl": "https://example.com/writing/test-data-is-a-data-governance-problem-2",
+    "coverUrl": "https://example.com/uploads/studio/1795311796208-test-data-is-a-data-governance-problem-cover.png",
+    "coverJpegUrl": "https://example.com/uploads/studio/1795311796365-test-data-is-a-data-governance-problem-cover.jpg"
+   }
+  },
+  {
+   "platform": "THREADS",
+   "job": {
+    "kind": "publish_threads",
+    "me": "urn:li:person:mockAuthor01",
+    "siteUrl": "https://example.com",
+    "id": "cmwr69x540006nkxsjudynrnx",
+    "itemId": "cmwr68rh20000nkxsn3h65qev",
+    "platform": "THREADS",
+    "format": "ARTICLE",
+    "title": "Test Data Is a Data Governance Problem",
+    "excerpt": "Copying production data into test environments creates privacy risk and weak tests, so test data needs owners, rules and quality checks like any production dataset.",
+    "text": "Hot take from years of QA work in fintech: copying prod into test is a governance failure, not a shortcut.\n\nYou get real customer data in an environment with more users and less logging. And your tests get worse, because real data rarely has the edge cases that break things.\n\nTest data needs an owner, rules, quality checks and a delete date. Same as prod.\n\nhttps://example.com/writing/test-data-is-a-data-governance-problem-2\n\n#DataGovernance",
+    "tags": [
+     "TestData",
+     "DataGovernance",
+     "DataQuality",
+     "DataPrivacy",
+     "QualityEngineering"
+    ],
+    "articleUrl": "https://example.com/writing/test-data-is-a-data-governance-problem-2",
+    "coverUrl": "https://example.com/uploads/studio/1795311796208-test-data-is-a-data-governance-problem-cover.png",
+    "coverJpegUrl": "https://example.com/uploads/studio/1795311796365-test-data-is-a-data-governance-problem-cover.jpg"
+   }
+  },
+  {
+   "platform": "BLUESKY",
+   "job": {
+    "kind": "publish_bluesky",
+    "me": "urn:li:person:mockAuthor01",
+    "siteUrl": "https://example.com",
+    "id": "cmwr69x540007nkxsdruooxmk",
+    "itemId": "cmwr68rh20000nkxsn3h65qev",
+    "platform": "BLUESKY",
+    "format": "ARTICLE",
+    "title": "Test Data Is a Data Governance Problem",
+    "excerpt": "Copying production data into test environments creates privacy risk and weak tests, so test data needs owners, rules and quality checks like any production dataset.",
+    "text": "Copying production data into test feels efficient. It puts real customer data where controls are weakest and hides edge cases from your tests. Test data needs owners, rules and quality checks, same as prod. #DataGovernance #TestData",
+    "tags": [
+     "TestData",
+     "DataGovernance",
+     "DataQuality",
+     "DataPrivacy",
+     "QualityEngineering"
+    ],
+    "articleUrl": "https://example.com/writing/test-data-is-a-data-governance-problem-2",
+    "coverUrl": "https://example.com/uploads/studio/1795311796208-test-data-is-a-data-governance-problem-cover.png",
+    "coverJpegUrl": "https://example.com/uploads/studio/1795311796365-test-data-is-a-data-governance-problem-cover.jpg"
+   }
+  },
+  {
+   "platform": "BLUESKY",
+   "job": {
+    "kind": "publish_bluesky",
+    "me": "urn:li:person:mockAuthor01",
+    "siteUrl": "https://example.com",
+    "id": "cmwr69x5f000dnkxsar5lbnrx",
+    "itemId": "cmwr68rhj0001nkxs2g0vmcmz",
+    "platform": "BLUESKY",
+    "format": "POST",
+    "title": "AI Evals Inform the Decision. A Person Owns It.",
+    "excerpt": "",
+    "text": "Automated AI evals give you evidence. They don't own the release decision.\n\nIn my AI workflow projects: the AI drafts, a human approves. A named person reads the results, accepts the gaps and makes the go/no-go call.\n\n#ResponsibleAI #AIAssurance",
+    "tags": [
+     "AIAssurance",
+     "ResponsibleAI",
+     "AIGovernance",
+     "QualityEngineering",
+     "HumanInTheLoop"
+    ],
+    "articleUrl": "",
+    "coverUrl": "https://example.com/uploads/studio/1795311797088-ai-evals-inform-the-decision-a-person-owns-it-cover.png",
+    "coverJpegUrl": "https://example.com/uploads/studio/1795311797199-ai-evals-inform-the-decision-a-person-owns-it-cover.jpg"
+   }
+  },
+  {
+   "platform": "X",
+   "job": {
+    "kind": "publish_x",
+    "me": "urn:li:person:mockAuthor01",
+    "siteUrl": "https://example.com",
+    "id": "cmwr69x5f0009nkxs5wvb1vpv",
+    "itemId": "cmwr68rhj0001nkxs2g0vmcmz",
+    "platform": "X",
+    "format": "POST",
+    "title": "AI Evals Inform the Decision. A Person Owns It.",
+    "excerpt": "",
+    "text": "Automated AI evals give you evidence. They don't make the release decision.\n\nIn my AI workflow projects the rule is simple: the AI drafts, a human approves. A named person owns the go/no-go.\n\n#ResponsibleAI",
+    "tags": [
+     "AIAssurance",
+     "ResponsibleAI",
+     "AIGovernance",
+     "QualityEngineering",
+     "HumanInTheLoop"
+    ],
+    "articleUrl": "",
+    "coverUrl": "https://example.com/uploads/studio/1795311797088-ai-evals-inform-the-decision-a-person-owns-it-cover.png",
+    "coverJpegUrl": "https://example.com/uploads/studio/1795311797199-ai-evals-inform-the-decision-a-person-owns-it-cover.jpg"
+   }
+  },
+  {
+   "platform": "LINKEDIN",
+   "job": {
+    "kind": "publish_linkedin",
+    "me": "urn:li:person:mockAuthor01",
+    "siteUrl": "https://example.com",
+    "id": "cmwr69x5f0008nkxs1uqc2g7g",
+    "itemId": "cmwr68rhj0001nkxs2g0vmcmz",
+    "platform": "LINKEDIN",
+    "format": "POST",
+    "title": "AI Evals Inform the Decision. A Person Owns It.",
+    "excerpt": "",
+    "text": "A passing AI eval score is not a go/no-go decision. Someone still has to own that call.\n\nAutomated AI evaluations are useful. They run hundreds of test prompts overnight, compare outputs to expected answers and flag regressions. I wouldn't want to check all of that by hand again.\n\nBut an eval only measures what you told it to measure.\n\nIt won't notice that the test set was built from last year's data. It won't ask whether a small drop on one customer group matters more than the overall score going up. It can't weigh a known gap against a release date.\n\nThose are judgement calls. Judgement needs an owner.\n\nIn my own AI workflow projects I keep one rule: the AI drafts, a human approves. The model can write the summary, the test report, the recommendation. A person reads it and signs off before anything moves forward.\n\nA sign-off only counts if it means something. A named person looked at the results, understood the gaps and accepted the risk. If something goes wrong later, there's a clear record of who decided and why.\n\nAutomation gives you evidence. A person makes the decision.\n\nWho owns the go/no-go call for AI releases on your team: a named person, or the pipeline?\n\n#AIAssurance #ResponsibleAI #AIGovernance #QualityEngineering",
+    "tags": [
+     "AIAssurance",
+     "ResponsibleAI",
+     "AIGovernance",
+     "QualityEngineering",
+     "HumanInTheLoop"
+    ],
+    "articleUrl": "",
+    "coverUrl": "https://example.com/uploads/studio/1795311797088-ai-evals-inform-the-decision-a-person-owns-it-cover.png",
+    "coverJpegUrl": "https://example.com/uploads/studio/1795311797199-ai-evals-inform-the-decision-a-person-owns-it-cover.jpg"
+   }
+  },
+  {
+   "platform": "INSTAGRAM",
+   "job": {
+    "kind": "publish_instagram",
+    "me": "urn:li:person:mockAuthor01",
+    "siteUrl": "https://example.com",
+    "id": "cmwr69x5f000bnkxs9so9ilbh",
+    "itemId": "cmwr68rhj0001nkxs2g0vmcmz",
+    "platform": "INSTAGRAM",
+    "format": "POST",
+    "title": "AI Evals Inform the Decision. A Person Owns It.",
+    "excerpt": "",
+    "text": "A passing eval score doesn't decide anything on its own.\n\nAutomated AI evaluations are useful. They run lots of test prompts fast and catch regressions early.\n\nBut they only measure what you asked them to measure. They won't spot a test set built from last year's data. They won't weigh a small failure on one user group against a good overall score.\n\nThat's judgement. And judgement needs an owner.\n\nIn my own AI workflow projects, the rule is: the AI drafts, a human approves. The model writes the report. A person reads it and signs off before anything moves forward.\n\nAutomation gives evidence. A person makes the call.\n\nWho signs off on AI releases where you work?\n\n#AIAssurance #ResponsibleAI #AIGovernance #QualityEngineering #HumanInTheLoop #DataQuality",
+    "tags": [
+     "AIAssurance",
+     "ResponsibleAI",
+     "AIGovernance",
+     "QualityEngineering",
+     "HumanInTheLoop"
+    ],
+    "articleUrl": "",
+    "coverUrl": "https://example.com/uploads/studio/1795311797088-ai-evals-inform-the-decision-a-person-owns-it-cover.png",
+    "coverJpegUrl": "https://example.com/uploads/studio/1795311797199-ai-evals-inform-the-decision-a-person-owns-it-cover.jpg"
+   }
+  },
+  {
+   "platform": "FACEBOOK",
+   "job": {
+    "kind": "publish_facebook",
+    "me": "urn:li:person:mockAuthor01",
+    "siteUrl": "https://example.com",
+    "id": "cmwr69x5f000ankxsaj5xr13v",
+    "itemId": "cmwr68rhj0001nkxs2g0vmcmz",
+    "platform": "FACEBOOK",
+    "format": "POST",
+    "title": "AI Evals Inform the Decision. A Person Owns It.",
+    "excerpt": "",
+    "text": "Quick thought on testing AI systems.\n\nAutomated evaluations are great. They can run hundreds of test prompts, score the answers and flag when something gets worse. I rely on them.\n\nBut a score can't tell you everything. It doesn't know the test data is a year old. It doesn't know which mistakes your customers would care about most.\n\nSo in my own AI workflow projects, I keep it simple: the AI drafts, a human approves. The model writes the report or the recommendation. A person reads it and decides whether it goes ahead.\n\nThat way, there's always someone who can say \"I looked at this, and I made the call.\"\n\nHow does your team handle the final go/no-go on AI work?\n\n#ResponsibleAI #AIAssurance",
+    "tags": [
+     "AIAssurance",
+     "ResponsibleAI",
+     "AIGovernance",
+     "QualityEngineering",
+     "HumanInTheLoop"
+    ],
+    "articleUrl": "",
+    "coverUrl": "https://example.com/uploads/studio/1795311797088-ai-evals-inform-the-decision-a-person-owns-it-cover.png",
+    "coverJpegUrl": "https://example.com/uploads/studio/1795311797199-ai-evals-inform-the-decision-a-person-owns-it-cover.jpg"
+   }
+  },
+  {
+   "platform": "THREADS",
+   "job": {
+    "kind": "publish_threads",
+    "me": "urn:li:person:mockAuthor01",
+    "siteUrl": "https://example.com",
+    "id": "cmwr69x5f000cnkxss683a07v",
+    "itemId": "cmwr68rhj0001nkxs2g0vmcmz",
+    "platform": "THREADS",
+    "format": "POST",
+    "title": "AI Evals Inform the Decision. A Person Owns It.",
+    "excerpt": "",
+    "text": "Automated AI evals are useful. I use them a lot.\n\nBut a score isn't a decision. It doesn't know your test data is stale, or which failures your users would actually care about.\n\nIn my own AI workflow projects the rule is: the AI drafts, a human approves. Someone with a name reads the results and owns the go/no-go.\n\nDoes your team have a named owner for that call?\n\n#ResponsibleAI",
+    "tags": [
+     "AIAssurance",
+     "ResponsibleAI",
+     "AIGovernance",
+     "QualityEngineering",
+     "HumanInTheLoop"
+    ],
+    "articleUrl": "",
+    "coverUrl": "https://example.com/uploads/studio/1795311797088-ai-evals-inform-the-decision-a-person-owns-it-cover.png",
+    "coverJpegUrl": "https://example.com/uploads/studio/1795311797199-ai-evals-inform-the-decision-a-person-owns-it-cover.jpg"
+   }
+  }
+ ],
+ "author": {
+  "name": "Trevor Kauyu",
+  "headline": "Data Quality & AI Assurance Engineer",
+  "summary": "I'm a Data Quality and AI Assurance professional with **9+ years** of experience testing, validating and strengthening the reliability of software, data pipelines and AI-enabled systems across **financial services and higher education**.\n\nI'm currently pursuing a **Master of Global Management in Data Science** at Thunderbird School of Global Management (Arizona State University), where I also lead the Thunderbird Data Analytics Club and serve as VP of Technology for the Thunderbird AI Club.\n\nMy work sits where quality engineering meets data and AI governance: automated testing, data validation, disaster recovery, shift-left quality, and workflow automation. I write about data quality, data security and responsible AI, because good AI starts with good data."
+ }
+}

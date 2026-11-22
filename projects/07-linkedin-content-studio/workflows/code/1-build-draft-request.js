@@ -1,10 +1,14 @@
 // NODE: "Build draft request"  (Code node, mode: Run Once for Each Item)
-// One Claude request per post or article. The prompt carries Trevor's earlier articles as the model to follow,
-// and the house style rules. The website checks the result against the same rules afterwards.
+// One Claude request per post or article, with a version for each platform asked for (LinkedIn, X, Facebook,
+// Instagram, Threads, Bluesky). The prompt carries the author's earlier articles as the model to follow, the house
+// style rules and each platform's own rules (sent by the website, which checks the result against the same rules).
 const s = $('Settings').first().json;
 const ctx = $('Check in').first().json.context || {};
 const it = $json;
 const article = it.format === 'ARTICLE';
+const platforms = it.platforms && it.platforms.length ? it.platforms : ['LINKEDIN'];
+const P = ctx.platforms || {};
+const label = (p) => (P[p] && P[p].label) || p;
 
 const VISUAL = {
   type: 'object', additionalProperties: false, required: ['type', 'center', 'base', 'items', 'chips'],
@@ -48,17 +52,22 @@ const INFOGRAPHIC = {
     closing_highlight: { type: 'string', description: 'The last 1-3 words of closing, copied exactly' },
   },
 };
+// One text per platform
+const POSTS = {
+  type: 'object', additionalProperties: false, required: platforms,
+  properties: Object.fromEntries(platforms.map((p) => [p, { type: 'string', description: `The ${label(p)} post, at most ${(P[p] && P[p].max) || 3000} characters` }])),
+};
 const SCHEMA = article
   ? {
-      type: 'object', additionalProperties: false, required: ['topic', 'title', 'slug', 'excerpt', 'tags', 'article', 'linkedin_post', 'cover', 'infographic'],
+      type: 'object', additionalProperties: false, required: ['topic', 'title', 'slug', 'excerpt', 'tags', 'article', 'posts', 'cover', 'infographic'],
       properties: {
         topic: { type: 'string' }, title: { type: 'string' }, slug: { type: 'string' }, excerpt: { type: 'string' }, tags: { type: 'array', items: { type: 'string' } },
-        article: { type: 'string' }, linkedin_post: { type: 'string' }, cover: COVER, infographic: INFOGRAPHIC,
+        article: { type: 'string' }, posts: POSTS, cover: COVER, infographic: INFOGRAPHIC,
       },
     }
   : {
-      type: 'object', additionalProperties: false, required: ['topic', 'title', 'tags', 'linkedin_post', 'cover'],
-      properties: { topic: { type: 'string' }, title: { type: 'string' }, tags: { type: 'array', items: { type: 'string' } }, linkedin_post: { type: 'string' }, cover: COVER },
+      type: 'object', additionalProperties: false, required: ['topic', 'title', 'tags', 'posts', 'cover'],
+      properties: { topic: { type: 'string' }, title: { type: 'string' }, tags: { type: 'array', items: { type: 'string' } }, posts: POSTS, cover: COVER },
     };
 
 const STYLE = `How the author writes (follow this closely; a checker rejects drafts that break it):
@@ -82,25 +91,34 @@ const ARTICLE_SHAPE = `Article structure (the same sequence as the earlier artic
 8. Close with one italic paragraph (*...*) asking readers a specific question about their own experience.
 Length: 650 to 850 words. No "# " title line in the body. Markdown only.`;
 
-const POST_SHAPE = article
-  ? `LinkedIn post (links to the article): plain text, no Markdown, no bold. 120 to 220 words.
-First line is a hook that works on its own (it is all people see before "see more"). Then short paragraphs giving the core idea in the author's voice.
-Put {{LINK}} on its own line where the article link goes. End with a specific question, then a last line of 3 to 5 CamelCase hashtags (e.g. #AIGovernance). At most one emoji, and only if it adds something.`
-  : `LinkedIn post (no article): plain text, no Markdown. 150 to 260 words. First line is a hook that works on its own.
-Short paragraphs; one concrete idea, example or lesson. End with a specific question, then a last line of 3 to 5 CamelCase hashtags. No links. At most one emoji.`;
+// How the article link travels on each platform (the website's style check enforces the same)
+const LINK_RULE = {
+  LINKEDIN: 'Put {{LINK}} on its own line where the article link goes (it becomes the URL).',
+  X: 'Put {{LINK}} where the article link goes (it becomes the URL and counts as 23 characters).',
+  THREADS: 'Put {{LINK}} where the article link goes (it becomes the URL).',
+  FACEBOOK: 'The article link is shown as a card under the post: no {{LINK}} and no URL in the text.',
+  BLUESKY: 'The article link is shown as a card under the post: no {{LINK}} and no URL in the text.',
+  INSTAGRAM: "Links do not work in captions: never use {{LINK}} or a URL; say the full article is on the author's website (link in bio).",
+};
+const POST_SHAPE = [
+  `Social posts: write one for each platform below. Write each one for its platform rather than cutting down another: its own length and first line, the same idea and the same voice.
+All posts: plain text, no Markdown, no bold. Hashtags in CamelCase (e.g. #AIGovernance), on the last line. At most one emoji, and only if it adds something.
+${article ? 'Each post makes the core point of the article in a few lines and sends readers to it.' : 'No links (there is no article). One concrete idea, example or lesson.'}`,
+  ...platforms.map((p) => `- ${label(p)}: ${(P[p] && P[p].guide) || ''}${article ? ` ${LINK_RULE[p] || LINK_RULE.LINKEDIN}` : ''}`),
+].join('\n');
 
 const examples = (ctx.examples || [])
   .map((e, i) => `<example_article n="${i + 1}">\nTitle: ${e.title}\nTags: ${(e.tags || []).join(', ')}\n\n${String(e.body || '').replace(/!\[[^\]]*\]\([^)]*infographic[^)]*\)/i, '{{INFOGRAPHIC}}')}\n</example_article>`)
   .join('\n\n');
 
 const system = [
-  `You write LinkedIn content for ${ctx.author?.name || 'the author'}, ${ctx.author?.headline || ''}.`,
+  `You write social media posts and articles for ${ctx.author?.name || 'the author'}, ${ctx.author?.headline || ''}.`,
   ctx.author?.summary ? `About the author: ${ctx.author.summary}` : '',
   ctx.voiceNotes ? `The author's own notes on voice and topics:\n${ctx.voiceNotes}` : '',
   STYLE,
   article ? ARTICLE_SHAPE : '',
   POST_SHAPE,
-  `Images: you also write the words for ${article ? 'a cover image and an infographic' : 'a cover image'} and pick a simple diagram. Code draws them in the author's design, with the author's name and titles in the footer, so keep every text short.`,
+  `Images: you also write the words for ${article ? 'a cover image and an infographic' : 'a cover image'} and pick a simple diagram. Code draws them in the author's design, with the author's name and titles in the footer, so keep every text short. The same cover goes with every post.`,
   examples ? `The author's earlier articles. Match their structure, tone and sentence style:\n\n${examples}` : '',
 ].filter(Boolean).join('\n\n');
 
@@ -109,7 +127,7 @@ const user = [
     ? `Topic: ${it.topic}`
     : `Pick a topic in the author's field (data quality, AI governance and assurance, data security, test automation, fintech and banking data) that the author hasn't covered yet. Already covered: ${(ctx.avoidTitles || []).join(' | ') || 'none'}.`,
   it.brief ? `Brief from the author:\n<brief>\n${it.brief}\n</brief>` : '',
-  `Write the ${article ? 'article, the LinkedIn post that links to it,' : 'LinkedIn post'} and the image text. "topic" is the topic in a few words. ${article ? '"slug" is lowercase-with-hyphens. "excerpt" is one sentence. ' : '"title" is a short internal headline. '}"tags" are 3 to 5 CamelCase words without #.`,
+  `Write the ${article ? 'article, the posts that link to it' : 'posts'} (${platforms.map(label).join(', ')}) and the image text. "topic" is the topic in a few words. ${article ? '"slug" is lowercase-with-hyphens. "excerpt" is one sentence. ' : '"title" is a short internal headline. '}"tags" are 3 to 5 CamelCase words without #.`,
 ].filter(Boolean).join('\n\n');
 
 return {
@@ -117,9 +135,10 @@ return {
     id: it.id,
     format: it.format,
     topic: it.topic,
+    platforms,
     anthropicRequest: {
       model: s.model,
-      max_tokens: article ? 16000 : 6000,
+      max_tokens: (article ? 16000 : 6000) + 1000 * platforms.length,
       system,
       output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
       messages: [{ role: 'user', content: user }],

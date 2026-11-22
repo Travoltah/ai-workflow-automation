@@ -1,11 +1,11 @@
-// NODE: "Build post"  (Code node, mode: Run Once for Each Item)
+// NODE: "LinkedIn: build post"  (Code node, mode: Run Once for Each Item)
 // Builds the Posts API request once the cover is uploaded. Articles go out as a link card (cover, title,
 // description, link to the article on the website); plain posts as an image post.
 //
 // LinkedIn's "commentary" uses its "little text" format: the characters | { } @ [ ] ( ) < > # \ * _ ~ must be
 // escaped with a backslash, or LinkedIn cuts the post short. Hashtags become {hashtag|\#|Tag} templates.
-const p = $('Build image upload').item.json;
-const start = $('Start image upload').item.json;
+const p = $('LinkedIn: build image upload').item.json;
+const start = $('LinkedIn: start image upload').item.json;
 const upload = $json; // "Upload cover" (full response)
 
 function littleText(text) {

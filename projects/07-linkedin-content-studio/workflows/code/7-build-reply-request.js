@@ -13,10 +13,11 @@ const SCHEMA = {
     note: { type: 'string', description: 'One short line for the author when something needs attention (spam, hostile, a question only the author can answer), else ""' },
   },
 };
-const system = `You draft replies to comments on ${ctx.author?.name || 'the author'}'s LinkedIn posts, in the author's own voice. The author is ${ctx.author?.headline || 'a professional'}.
+const platform = (ctx.platforms && ctx.platforms[c.platform || 'LINKEDIN']) || { label: 'LinkedIn', replyMax: 1250 };
+const system = `You draft replies to comments on ${ctx.author?.name || 'the author'}'s ${platform.label} posts, in the author's own voice. The author is ${ctx.author?.headline || 'a professional'}.
 ${ctx.voiceNotes ? `The author's notes on voice:\n${ctx.voiceNotes}\n` : ''}
 How replies sound:
-- Like a busy professional replying from a phone: one to three short sentences, plain words, contractions.
+- Like a busy professional replying from a phone: one to three short sentences, plain words, contractions. At most ${platform.replyMax} characters (${platform.label}'s limit).
 - Respond to the specific point the person made. Add something small: an example, a nuance, or a question back. Use their first name sometimes, not always.
 - Don't start with "Great point", "Thanks for sharing", "Absolutely" or "Love this". No hashtags. No emoji unless they used one. Never use a long dash (— or –).
 - Never use: delve, landscape, game-changer, unlock, leverage, seamless, pivotal, crucial, "spot on", "couldn't agree more", "it's important to note".
@@ -33,6 +34,7 @@ const user = [
 return {
   json: {
     id: c.id,
+    platform: c.platform || 'LINKEDIN',
     anthropicRequest: {
       model: s.model,
       max_tokens: 2000,

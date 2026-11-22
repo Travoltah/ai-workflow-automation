@@ -54,7 +54,7 @@ const draft = {
   slug: req.format === 'ARTICLE' ? slugify(a.slug || a.title) : null,
   excerpt: req.format === 'ARTICLE' ? clean(a.excerpt) : null,
   body: req.format === 'ARTICLE' ? clean(a.article) : null,
-  linkedinText: clean(a.linkedin_post),
+  posts: (req.platforms || ['LINKEDIN']).map((p) => ({ platform: p, text: clean(a.posts && a.posts[p]) })),
   tags: (a.tags || []).map((t) => String(t).replace(/[^A-Za-z0-9]/g, '')).filter(Boolean).slice(0, 5),
   coverSpec,
   infographicSpec,
