@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<h1>Overview</h1>
+
+{% if settings.mode == "demo" %}
+<section class="card intro">
+  <h2>Start here</h2>
+  <p>The tracker is running in <strong>demo mode</strong> with five fictional regulators, so you can see how it works before setting it up.</p>
+  <ol>
+    <li><strong>Try the demo</strong> (optional): click <em>Run now</em> below. The first run records a free baseline.
+        To see changes, open <code>http://localhost:8090/_scenario?name=day2</code>, run again, then open the <em>Review queue</em>.</li>
+    <li><strong>Set it up for your organisation</strong>: this switches the fictional regulators off. Then fill in your profile,
+        controls and sources. The checks below tell you what's left.</li>
+  </ol>
+  <form method="post" action="/mode"><input type="hidden" name="mode" value="own">
+    <button class="primary">Set up for my organisation</button></form>
+</section>
+{% endif %}
+
+<section class="card">
+  <div class="row-between">
+    <h2>Setup check</h2>
+    {% if blocking %}<span class="pill fail">{{ blocking|length }} to fix</span>{% else %}<span class="pill ok">Ready to run</span>{% endif %}
+  </div>
+  <table class="checks">
+    <thead><tr><th scope="col">Status</th><th scope="col">Part</th><th scope="col">Detail</th><th scope="col"><span class="sr">Fix</span></th></tr></thead>
+    <tbody>
+    {% for c in checks %}
+      <tr class="{{ c.status }}">
+        <td><span class="pill {{ c.status }}">{{ {"ok": "OK", "warn": "Check", "fail": "Fix"}[c.status] }}</span></td>
+        <th scope="row">{{ c.label }}</th>
+        <td>{{ c.detail }}</td>
+        <td>{% if c.fix %}<a href="{{ c.fix }}">Open</a>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card">
+  <h2>Run</h2>
+  <p>The tracker runs by itself every morning at 07:00. Nobody has to prompt it: it checks every source that's due,
+     screens what changed and writes briefs for the relevant changes{% if settings.slack_webhook_url %}, then posts a summary to Slack{% endif %}.</p>
+  {% if run_state.running %}
+    <p class="pill warn">A run is in progress…</p>
+  {% else %}
+  <form method="post" action="/run" class="inline">
+    <label class="check"><input type="checkbox" name="force" checked> Check every switched-on source now, even if it isn't due</label>
+    <button class="primary"{% if blocking %} title="Some checks above still need fixing"{% endif %}>Run now</button>
+  </form>
+  {% endif %}
+  {% if run_state.last and not run_state.last.ok %}
+    <div class="flash err">The last run started here failed: {{ run_state.last.body }}</div>
+  {% endif %}
+  <p>
+    {% if waiting %}<strong>{{ waiting }}</strong> brief{{ "s" if waiting != 1 }} waiting for review: <a href="{{ public }}/webhook/reg/review" target="_blank" rel="noopener">open the review queue ↗</a>.
+    {% else %}Nothing is waiting for review.{% endif %}
+  </p>
+</section>
+
+{% if settings.mode == "own" %}
+<section class="card subtle">
+  <h2>Demo</h2>
+  <p>Switch back to the fictional regulators and the mock Jira, for training or to try a change safely.</p>
+  <form method="post" action="/mode"><input type="hidden" name="mode" value="demo"><button>Switch to demo mode</button></form>
+</section>
+{% endif %}
+{% endblock %}

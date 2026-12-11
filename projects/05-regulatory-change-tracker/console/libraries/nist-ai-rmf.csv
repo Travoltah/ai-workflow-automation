@@ -1,0 +1,25 @@
+control_id,name,description,domain,framework,framework_ref
+NIST-GV-1.1,Legal and regulatory requirements for AI,"Legal and regulatory requirements that apply to our AI systems are identified, understood, documented and kept up to date.",AI governance,NIST AI RMF 1.0,GOVERN 1.1
+NIST-GV-1.2,Trustworthy AI in policy,"Policies and procedures build in the characteristics of trustworthy AI: valid and reliable, safe, secure, accountable, transparent, explainable, privacy-enhanced and fair.",AI governance,NIST AI RMF 1.0,GOVERN 1.2
+NIST-GV-1.4,AI risk management policy,"A documented AI risk management process, with risk tolerance and roles, is set out in policy and applied to every AI system.",AI governance,NIST AI RMF 1.0,GOVERN 1.3-1.4
+NIST-GV-1.5,Periodic review of AI risk management,"AI risk management, and each AI system's risks, are monitored and reviewed on a set schedule, with clear responsibilities.",AI governance,NIST AI RMF 1.0,GOVERN 1.5
+NIST-GV-1.6,AI system inventory,"An inventory of AI systems is kept, with purpose, owner, data, risk level and status, and resourced according to risk priorities.",AI governance,NIST AI RMF 1.0,GOVERN 1.6
+NIST-GV-1.7,AI system decommissioning,"AI systems are retired safely, without raising risk or undermining trust, following a documented process.",AI governance,NIST AI RMF 1.0,GOVERN 1.7
+NIST-GV-2,Accountability and AI training,"Roles and responsibilities for mapping, measuring and managing AI risk are documented, and staff get training for their role.",AI governance,NIST AI RMF 1.0,GOVERN 2
+NIST-GV-3,Diverse teams and human oversight roles,"Diverse perspectives inform AI risk decisions, and roles for human oversight of AI systems are defined.",AI governance,NIST AI RMF 1.0,GOVERN 3
+NIST-GV-4,AI risk culture and incident sharing,"The organisation encourages critical thinking about AI risk, documents impacts, and shares information on incidents and errors.",AI governance,NIST AI RMF 1.0,GOVERN 4
+NIST-GV-5,Feedback from affected people,"Feedback from people and groups affected by AI systems is collected, considered and used in decisions about those systems.",AI governance,NIST AI RMF 1.0,GOVERN 5
+NIST-GV-6,Third-party AI risk,"Risks from third-party AI software, models and data, including the supply chain, are covered by policy and contingency plans.",Third parties,NIST AI RMF 1.0,GOVERN 6
+NIST-MP-1,Context of use,"Each AI system's intended purpose, context of use, users, affected people, legal requirements and limits are documented.",AI risk,NIST AI RMF 1.0,MAP 1
+NIST-MP-2,AI system categorisation,"Each AI system is categorised: tasks, methods, knowledge limits and how humans oversee its outputs.",AI risk,NIST AI RMF 1.0,MAP 2
+NIST-MP-3,"Benefits, costs and intended use","Expected benefits and costs, including of errors, are documented and compared with alternatives, and the system's scope is defined.",AI risk,NIST AI RMF 1.0,MAP 3
+NIST-MP-4,Component and third-party risks,"Risks and benefits are mapped for every component of an AI system, including third-party data and software.",AI risk,NIST AI RMF 1.0,MAP 4
+NIST-MP-5,Impact on people and society,"Likely impacts on individuals, groups, communities, the organisation and society are identified and assessed for likelihood and size.",AI risk,NIST AI RMF 1.0,MAP 5
+NIST-MS-1,Risk metrics and methods,"Methods and metrics to measure the main AI risks are selected, documented and reviewed, including risks that can't be measured.",AI risk,NIST AI RMF 1.0,MEASURE 1
+NIST-MS-2,Trustworthiness testing,"AI systems are tested for validity, reliability, safety, security, explainability, privacy, fairness and bias before and during use, and results are documented.",AI risk,NIST AI RMF 1.0,MEASURE 2
+NIST-MS-3,Tracking emerging AI risks,"Identified and emerging AI risks are tracked over time, including through feedback from users and affected people.",AI risk,NIST AI RMF 1.0,MEASURE 3
+NIST-MS-4,Effectiveness of measurement,"Whether measurement methods work is checked with domain experts and affected people, and results feed back into risk management.",AI risk,NIST AI RMF 1.0,MEASURE 4
+NIST-MG-1,Risk treatment and go/no-go,"Assessed AI risks are prioritised and treated (mitigate, transfer, avoid or accept), and a documented decision is made on whether a system should proceed.",AI risk,NIST AI RMF 1.0,MANAGE 1
+NIST-MG-2,"Override, disengage and deactivate","Mechanisms exist to override, disengage or deactivate an AI system whose performance or outcomes are not as intended.",AI risk,NIST AI RMF 1.0,MANAGE 2
+NIST-MG-3,Third-party AI monitoring,"Third-party AI models, software and data in use are monitored, and their risks are managed.",Third parties,NIST AI RMF 1.0,MANAGE 3
+NIST-MG-4,Post-deployment monitoring and incident response,"Deployed AI systems are monitored, and incidents and errors are responded to, recovered from and communicated to affected parties.",Security & incidents,NIST AI RMF 1.0,MANAGE 4

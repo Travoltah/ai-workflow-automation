@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Sources{% endblock %}
+{% block content %}
+<h1>Sources</h1>
+<p class="lead">The regulator feeds and pages the tracker checks. Switch on the ones for your markets. A source's first check is a
+   <strong>baseline</strong>: it records what's there now, at no AI cost. Later checks report what's new or amended.</p>
+
+{% for group, rows in groups.items() %}
+<section class="card">
+  <h2>{{ group }}{% if rows[0].jurisdiction in my_markets %} <span class="pill ok">in your profile</span>{% endif %}</h2>
+  <table class="sources">
+    <colgroup><col class="c-source"><col class="c-check"><col class="c-sched"></colgroup>
+    <thead><tr><th scope="col">Source</th><th scope="col">Last check</th><th scope="col">Check every · on or off</th></tr></thead>
+    <tbody>
+    {% for s in rows %}
+      <tr class="{{ 'on' if s.active else 'off' }}">
+        <td><strong>{{ s.regulator }}</strong>{% if s.is_mock %} <span class="pill warn">demo</span>{% endif %}<br>
+            {{ s.name }} · <span class="muted">{{ s.method }}</span>
+            {% if not s.is_mock %}<br><a class="muted small" href="{{ s.url }}" target="_blank" rel="noopener">{{ s.url|truncate(70) }}</a>{% endif %}</td>
+        <td>{% if s.last_checked_at %}{{ s.last_checked_at.strftime("%d %b %H:%M") }} UTC<br>
+              <span class="pill {{ {'ok': 'ok', 'baseline': 'ok', 'empty': 'warn', 'error': 'fail'}.get(s.last_status, 'warn') }}">{{ s.last_status }}</span>
+              {% if s.last_item_count is not none %}<span class="muted">{{ s.last_item_count }} items</span>{% endif %}
+              {% if s.last_error %}<br><span class="error small">{{ s.last_error|truncate(160) }}</span>{% endif %}
+            {% else %}<span class="muted">never</span>{% endif %}</td>
+        <td>
+          <form method="post" action="/sources/{{ s.source_id }}/update" class="inline">
+            <label class="sr" for="every-{{ s.source_id }}">Check every</label>
+            <select id="every-{{ s.source_id }}" name="every">
+              {% for h, label in [(6, "6 hours"), (12, "12 hours"), (24, "day"), (72, "3 days"), (168, "week")] %}
+                <option value="{{ h }}" {% if s.check_every_hours == h %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+              {% if s.check_every_hours not in [6, 12, 24, 72, 168] %}<option value="{{ s.check_every_hours }}" selected>{{ s.check_every_hours }} hours</option>{% endif %}
+            </select>
+            <span class="pill {{ 'ok' if s.active else 'off' }}">{{ "On" if s.active else "Off" }}</span>
+            <button name="active" value="{{ 'on' if not s.active else '' }}" class="{{ '' if s.active else 'primary' }}">{{ "Switch off" if s.active else "Switch on" }}</button>
+            <button name="active" value="{{ 'on' if s.active else '' }}" class="link">Save frequency</button>
+          </form>
+          {% if s.added_in_console and not s.documents and not s.last_checked_at %}
+          <form method="post" action="/sources/{{ s.source_id }}/delete" class="inline" onsubmit="return confirm('Delete this source?')"><button class="link">Delete</button></form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endfor %}
+
+<form method="post" action="/sources/new" class="card form" id="add">
+  <h2>Add a source</h2>
+  <p class="hint">Prefer an official RSS/Atom feed or API. Test first: you'll see what the tracker would read, and nothing is saved until you add it.
+     Check the site's terms allow automated reading.</p>
+  <label for="jurisdiction">Market</label>
+  <select id="jurisdiction" name="jurisdiction" required>
+    {% for m in markets %}<option value="{{ m.code }}" {% if form.jurisdiction == m.code %}selected{% endif %}>{{ m.name }} ({{ m.code }})</option>{% endfor %}
+  </select>
+  <label for="regulator">Regulator or publisher</label>
+  <input id="regulator" name="regulator" value="{{ form.regulator or '' }}" placeholder="Office of the Data Protection Commissioner" required>
+  <label for="sname">Name</label>
+  <input id="sname" name="name" value="{{ form.name or '' }}" placeholder="News" required>
+  <label for="method">How to read it</label>
+  <select id="method" name="method" onchange="exampleConfig(this.value)">
+    {% for v, label in [("rss", "RSS or Atom feed"), ("json_api", "JSON API"), ("html_index", "Index page with links to documents"), ("html_page", "A single page, watched for amendments")] %}
+      <option value="{{ v }}" {% if form.method == v %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <label for="url">URL</label>
+  <input id="url" name="url" type="url" value="{{ form.url or '' }}" placeholder="https://" required>
+  <label for="topics">Topics <span class="hint">optional, comma-separated</span></label>
+  <input id="topics" name="topics" value="{{ form.topics if form.topics is string else (form.topics or [])|join(', ') }}" placeholder="data protection, AI">
+  <label for="every">Check every (hours)</label>
+  <input id="every" name="check_every_hours" type="number" min="1" max="168" value="{{ form.check_every_hours or 24 }}">
+  <details {% if form.config and form.config != '{}' and form.method != 'rss' %}open{% endif %}>
+    <summary>Source settings (JSON)</summary>
+    <p class="hint"><code>max_items</code> items per check · <code>fetch_pages</code> read each linked page, not only the feed summary ·
+      <code>link_selector</code> CSS selector for document links on an index page · <code>ignore_patterns</code> regular expressions for lines
+      that change on every visit, such as "Last updated" · JSON APIs: <code>list</code>, <code>url</code>, <code>title</code>, <code>date</code>, <code>text</code> field names.</p>
+    <textarea id="config" name="config" rows="4" class="mono">{{ form.config if form.config is string else (form.config|tojson) }}</textarea>
+  </details>
+  <div class="buttons">
+    <button name="action" value="test">Test</button>
+    <button name="action" value="add" class="primary">Test and add</button>
+  </div>
+</form>
+
+{% if preview %}
+<section class="card" id="preview">
+  <h2>Test result: {% if preview.ok %}<span class="pill ok">works</span>{% else %}<span class="pill fail">needs fixing</span>{% endif %}</h2>
+  {% if preview.error %}<p class="error">{{ preview.error }}</p>{% endif %}
+  {% if preview["items"] %}
+  <p>{{ preview["items"]|length }} items found. The first ones:</p>
+  <ul>{% for i in preview["items"][:8] %}<li>{% if i.date %}<span class="muted">{{ i.date }}</span> {% endif %}{{ i.title or i.url }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% for s in preview.samples %}
+  <h3>{{ s.title or s.url }} <span class="muted small">{{ s.chars }} characters of text</span></h3>
+  {% if s.error %}<p class="error">{{ s.error }}</p>{% endif %}
+  <pre class="sample">{{ s.text }}</pre>
+  {% endfor %}
+</section>
+{% endif %}
+
+<script>
+const examples = {{ examples|tojson }};
+function exampleConfig(method) { document.getElementById('config').value = JSON.stringify(examples[method]); }
+{% if preview %}document.getElementById('preview').scrollIntoView();{% endif %}
+</script>
+{% endblock %}

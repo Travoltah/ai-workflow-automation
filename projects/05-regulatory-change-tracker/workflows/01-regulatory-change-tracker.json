@@ -91,92 +91,38 @@
     },
     {
       "parameters": {
-        "mode": "manual",
-        "includeOtherFields": true,
-        "assignments": {
-          "assignments": [
-            {
-              "id": "99a46353-5b04-5e3a-a00c-11dabfb496f0",
-              "name": "triageModel",
-              "value": "claude-haiku-5-5",
-              "type": "string"
-            },
-            {
-              "id": "ae50b7d7-9923-5cca-8594-dc1e58d0f2fe",
-              "name": "analysisModel",
-              "value": "claude-opus-5-5",
-              "type": "string"
-            },
-            {
-              "id": "58ad7e24-f831-5032-8c50-c005a8d76995",
-              "name": "maxBriefs",
-              "value": 8,
-              "type": "number"
-            },
-            {
-              "id": "bc9a1dd4-2102-53e3-8707-61dab11ae386",
-              "name": "collectorUrl",
-              "value": "http://collector:8000",
-              "type": "string"
-            },
-            {
-              "id": "d93b92eb-909a-5cab-b61a-4a2ced3648de",
-              "name": "jiraEnabled",
-              "value": true,
-              "type": "boolean"
-            },
-            {
-              "id": "bce62a15-af40-5a9a-b3b9-6d0a56a38c63",
-              "name": "jiraBaseUrl",
-              "value": "https://your-site.atlassian.net",
-              "type": "string"
-            },
-            {
-              "id": "bdb268b6-1a17-516e-ac94-fbf699f55b28",
-              "name": "jiraProjectKey",
-              "value": "REG",
-              "type": "string"
-            },
-            {
-              "id": "77c88c8b-5319-5001-8df4-eca630402726",
-              "name": "jiraIssueType",
-              "value": "Task",
-              "type": "string"
-            },
-            {
-              "id": "9e32bf21-3e13-5e37-a27b-01549f1db3fd",
-              "name": "slackWebhookUrl",
-              "value": "",
-              "type": "string"
-            },
-            {
-              "id": "f1353e40-d176-5720-9de3-28d74f930d03",
-              "name": "reportUrl",
-              "value": "http://localhost:5678/webhook/reg/report",
-              "type": "string"
-            },
-            {
-              "id": "77521b63-8443-503c-8852-a5e5e44eea89",
-              "name": "reviewUrl",
-              "value": "http://localhost:5678/webhook/reg/review",
-              "type": "string"
-            },
-            {
-              "id": "60525f1d-a628-5f00-9eff-49d53a18b268",
-              "name": "decideUrl",
-              "value": "http://localhost:5678/webhook/reg/decide",
-              "type": "string"
-            }
-          ]
-        },
-        "options": {}
+        "operation": "executeQuery",
+        "query": "SELECT reg.get_settings() AS settings, $1::jsonb AS trigger",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify($json) ] }}"
+        }
+      },
+      "id": "442c0610-ffff-5d3c-8a56-8f50697ed3c2",
+      "name": "Load settings",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        180,
+        560
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "regTrackerPg0001",
+          "name": "Reg Tracker Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// NODE: \"Settings\"  (Code node, mode: Run Once for All Items)\n// Settings live in the database and are edited in the setup console (http://localhost:8080/settings).\n// \"Load settings\" returns them together with what the trigger received (webhook body, query, URL).\n// This node merges the two into one item, so the rest of the workflow reads $('Settings').first().json as before\n// and \"Route\" still sees the trigger's webhookUrl.\nconst row = $input.first().json;\nif (!row.settings) {\n  throw new Error('No settings found: reg.get_settings() returned nothing. Open the setup console and save the Settings page.');\n}\nreturn [{ json: { ...(row.trigger || {}), ...row.settings } }];\n"
       },
       "id": "ff3fe618-3bc9-5cac-9ead-bfe563c62efa",
       "name": "Settings",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
-        220,
+        320,
         560
       ]
     },
@@ -191,7 +137,7 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        440,
+        480,
         560
       ]
     },
@@ -210,7 +156,13 @@
       "position": [
         660,
         200
-      ]
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "regTrackerPg0001",
+          "name": "Reg Tracker Postgres"
+        }
+      }
     },
     {
       "parameters": {
@@ -266,7 +218,13 @@
         1320,
         200
       ],
-      "executeOnce": true
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "regTrackerPg0001",
+          "name": "Reg Tracker Postgres"
+        }
+      }
     },
     {
       "parameters": {
@@ -349,7 +307,13 @@
       "onError": "continueRegularOutput",
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 5000
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "anthropicApi": {
+          "id": "regTrackerAi00001",
+          "name": "Reg Tracker Anthropic"
+        }
+      }
     },
     {
       "parameters": {
@@ -394,7 +358,13 @@
       "position": [
         2420,
         200
-      ]
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "regTrackerPg0001",
+          "name": "Reg Tracker Postgres"
+        }
+      }
     },
     {
       "parameters": {
@@ -497,7 +467,13 @@
       "onError": "continueRegularOutput",
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 5000
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "anthropicApi": {
+          "id": "regTrackerAi00001",
+          "name": "Reg Tracker Anthropic"
+        }
+      }
     },
     {
       "parameters": {
@@ -542,7 +518,13 @@
       "position": [
         3740,
         200
-      ]
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "regTrackerPg0001",
+          "name": "Reg Tracker Postgres"
+        }
+      }
     },
     {
       "parameters": {
@@ -573,7 +555,13 @@
       "position": [
         4180,
         200
-      ]
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "regTrackerPg0001",
+          "name": "Reg Tracker Postgres"
+        }
+      }
     },
     {
       "parameters": {
@@ -704,7 +692,13 @@
       "position": [
         660,
         560
-      ]
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "regTrackerPg0001",
+          "name": "Reg Tracker Postgres"
+        }
+      }
     },
     {
       "parameters": {
@@ -773,7 +767,13 @@
       "position": [
         880,
         760
-      ]
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "regTrackerPg0001",
+          "name": "Reg Tracker Postgres"
+        }
+      }
     },
     {
       "parameters": {
@@ -811,7 +811,13 @@
       "onError": "continueRegularOutput",
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 5000
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "jiraSoftwareCloudApi": {
+          "id": "regTrackerJira001",
+          "name": "Reg Tracker Jira"
+        }
+      }
     },
     {
       "parameters": {
@@ -842,7 +848,13 @@
       "position": [
         1760,
         700
-      ]
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "regTrackerPg0001",
+          "name": "Reg Tracker Postgres"
+        }
+      }
     },
     {
       "parameters": {
@@ -946,7 +958,13 @@
       "position": [
         660,
         1060
-      ]
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "regTrackerPg0001",
+          "name": "Reg Tracker Postgres"
+        }
+      }
     },
     {
       "parameters": {
@@ -1056,7 +1074,7 @@
       "main": [
         [
           {
-            "node": "Settings",
+            "node": "Load settings",
             "type": "main",
             "index": 0
           }
@@ -1067,7 +1085,7 @@
       "main": [
         [
           {
-            "node": "Settings",
+            "node": "Load settings",
             "type": "main",
             "index": 0
           }
@@ -1078,7 +1096,7 @@
       "main": [
         [
           {
-            "node": "Settings",
+            "node": "Load settings",
             "type": "main",
             "index": 0
           }
@@ -1089,7 +1107,7 @@
       "main": [
         [
           {
-            "node": "Settings",
+            "node": "Load settings",
             "type": "main",
             "index": 0
           }
@@ -1100,7 +1118,7 @@
       "main": [
         [
           {
-            "node": "Settings",
+            "node": "Load settings",
             "type": "main",
             "index": 0
           }
@@ -1543,6 +1561,17 @@
           }
         ]
       ]
+    },
+    "Load settings": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
@@ -1551,6 +1580,7 @@
   "pinData": {},
   "active": false,
   "meta": {
-    "templateCredsSetupCompleted": false
-  }
+    "templateCredsSetupCompleted": true
+  },
+  "id": "regChangeTracker"
 }

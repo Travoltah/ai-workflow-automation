@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<h1>Settings</h1>
+<p class="lead">These apply from the next run. Secrets (the Claude API key, Jira email and token, database password) stay in
+   <code>.env</code>, not here: change them there, then run <code>docker compose up -d</code>.</p>
+<form method="post" action="/settings" class="card form">
+  <fieldset>
+    <legend>AI models</legend>
+    <label for="triage_model">Triage model <span class="hint">screens every change in one cheap call</span></label>
+    <input id="triage_model" name="triage_model" value="{{ form.triage_model }}" required>
+    <label for="analysis_model">Brief model <span class="hint">writes one brief per relevant change</span></label>
+    <input id="analysis_model" name="analysis_model" value="{{ form.analysis_model }}" required>
+    <label for="max_briefs">Briefs per run <span class="hint">cost cap; the rest wait for the next run</span></label>
+    <input id="max_briefs" name="max_briefs" type="number" min="0" max="50" value="{{ form.max_briefs }}" required>
+  </fieldset>
+
+  <fieldset>
+    <legend>Jira</legend>
+    <label class="check"><input type="checkbox" name="jira_enabled" {% if form.jira_enabled %}checked{% endif %}>
+      Create a Jira task per affected control when a change is approved</label>
+    {% if not jira_creds and form.jira_base_url and "mock-jira" not in form.jira_base_url %}
+      <p class="flash err">Set <code>JIRA_EMAIL</code> and <code>JIRA_API_TOKEN</code> in <code>.env</code>, then run <code>docker compose up -d</code>.</p>
+    {% endif %}
+    <label for="jira_base_url">Jira site</label>
+    <input id="jira_base_url" name="jira_base_url" value="{{ form.jira_base_url }}" placeholder="https://your-company.atlassian.net">
+    <label for="jira_project_key">Project key</label>
+    <input id="jira_project_key" name="jira_project_key" value="{{ form.jira_project_key }}">
+    <label for="jira_issue_type">Issue type</label>
+    <input id="jira_issue_type" name="jira_issue_type" value="{{ form.jira_issue_type }}">
+  </fieldset>
+
+  <fieldset>
+    <legend>Slack</legend>
+    <label for="slack">Incoming webhook URL <span class="hint">optional: a summary after every run with changes</span></label>
+    <input id="slack" name="slack_webhook_url" type="password" autocomplete="off"
+           placeholder="{{ 'A webhook is set. Paste a new one to replace it.' if form.slack_webhook_url else 'https://hooks.slack.com/services/…' }}">
+    {% if form.slack_webhook_url %}<label class="check"><input type="checkbox" name="slack_clear"> Remove the Slack webhook</label>{% endif %}
+  </fieldset>
+
+  <fieldset>
+    <legend>Links</legend>
+    <label for="public_url">Address of n8n <span class="hint">used in links to the review queue and report, in Slack and Jira</span></label>
+    <input id="public_url" name="public_url" value="{{ form.public_url }}" required>
+  </fieldset>
+
+  <button class="primary">Save settings</button>
+</form>
+{% endblock %}

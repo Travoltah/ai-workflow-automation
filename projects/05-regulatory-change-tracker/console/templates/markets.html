@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Markets{% endblock %}
+{% block content %}
+<h1>Markets</h1>
+<p class="lead">Markets are data: add one here, add its sources, and the tracker covers it. The legal note tells the AI how law works
+   there, so it can judge whether a publication is binding, proposed or only guidance.</p>
+
+<section class="card">
+  <table>
+    <thead><tr><th scope="col">Code</th><th scope="col">Market</th><th scope="col">Legal note</th><th scope="col">Sources on</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
+    <tbody>
+    {% for m in markets %}
+      <tr>
+        <td><code>{{ m.code }}</code></td>
+        <th scope="row">{{ m.name }}</th>
+        <td class="note">{{ m.legal_note }}</td>
+        <td>{{ m.active_sources }} of {{ m.sources }}</td>
+        <td class="actions">
+          <a href="/markets?edit={{ m.code }}#form">Edit</a>
+          {% if not m.sources %}
+          <form method="post" action="/markets/{{ m.code }}/delete" onsubmit="return confirm('Delete {{ m.name }}?')"><button class="link">Delete</button></form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<form method="post" action="/markets" class="card form" id="form">
+  <h2>{{ "Edit " ~ form.name if editing else "Add a market" }}</h2>
+  <input type="hidden" name="editing" value="{{ '1' if editing else '0' }}">
+  <label for="code">Code <span class="hint">two capital letters, optionally with a region: KE, CA, US-CA</span></label>
+  <input id="code" name="code" value="{{ form.code or '' }}" maxlength="6" {% if editing %}readonly{% endif %} required>
+  <label for="mname">Name</label>
+  <input id="mname" name="name" value="{{ form.name or '' }}" required>
+  <label for="legal_note">Legal note <span class="hint">the main laws, the regulator, and whether its guidance is binding</span></label>
+  <textarea id="legal_note" name="legal_note" rows="4" required placeholder="The Data Protection Act 2019 governs personal data, enforced by the Office of the Data Protection Commissioner. Guidance notes are not binding but show how the law is applied.">{{ form.legal_note or '' }}</textarea>
+  <button class="primary">Save market</button>
+  {% if editing %}<a href="/markets">Cancel</a>{% endif %}
+</form>
+{% endblock %}

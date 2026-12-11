@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Activity{% endblock %}
+{% block content %}
+<h1>Activity</h1>
+<p class="lead">Every change made in this console: who, when and what. Review decisions are recorded separately, with each change.</p>
+<section class="card">
+  {% if rows %}
+  <table>
+    <thead><tr><th scope="col">When (UTC)</th><th scope="col">Who</th><th scope="col">Area</th><th scope="col">What</th><th scope="col">Detail</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr><td>{{ r.at.strftime("%Y-%m-%d %H:%M") }}</td><td>{{ r.who }}</td><td>{{ r.area }}</td><td>{{ r.action }}</td>
+          <td class="mono small">{% if r.detail %}{{ r.detail|tojson }}{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p>Nothing yet.</p>{% endif %}
+</section>
+{% endblock %}

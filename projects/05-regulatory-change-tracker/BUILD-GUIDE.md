@@ -26,18 +26,18 @@ You need about **3 hours**. The SQL is in [`init-db/`](init-db/), the collector 
 ```
 Schedule / POST reg/run ─┐
 GET reg/review ──────────┤
-POST reg/decide ─────────┼─> Settings ─> Route ─┬─(0) Start run ─> List sources ─> Collect source ─> Load changes
-GET reg/report ──────────┘                      │      ─> Plan triage ─> Any changes? ─ yes ─> Triage changes (Haiku) ─> Check triage ─┐
-                                                │                                     └ no ──> No changes ──────────────────────────┤
-                                                │      Save triage <────────────────────────────────────────────────────────────────┘
-                                                │      ─> Plan briefs ─> Anything to brief? ─ yes ─> One item per brief ─> Write brief (Opus) ─> Verify briefs ─┐
-                                                │                                           └ no ──> Nothing to brief ─────────────────────────────────────┤
-                                                │      Save briefs <────────────────────────────────────────────────────────────────────────────────────────┘
-                                                │      ─> Run usage ─> Finish run ─> Format response ─> Slack? / Respond
-                                                ├─(1) Load review queue ─> Build review page ─> Return review page
-                                                ├─(2) Read decision ─> Record decision ─┬─> Plan Jira tasks ─> Create Jira task ─> Collect task keys ─> Record task keys
-                                                │                                       └─> Decision response ─> HTML or JSON
-                                                └─(3) Load report ─> Build report page ─> Return report page
+POST reg/decide ─────────┼─> Load settings ─> Settings ─> Route ─┬─(0) Start run ─> List sources ─> Collect source ─> Load changes
+GET reg/report ──────────┘                                       │      ─> Plan triage ─> Any changes? ─ yes ─> Triage changes (Haiku) ─> Check triage ─┐
+                                                                 │                                     └ no ──> No changes ──────────────────────────┤
+                                                                 │      Save triage <────────────────────────────────────────────────────────────────┘
+                                                                 │      ─> Plan briefs ─> Anything to brief? ─ yes ─> One item per brief ─> Write brief (Opus) ─> Verify briefs ─┐
+                                                                 │                                           └ no ──> Nothing to brief ─────────────────────────────────────┤
+                                                                 │      Save briefs <────────────────────────────────────────────────────────────────────────────────────────┘
+                                                                 │      ─> Run usage ─> Finish run ─> Format response ─> Slack? / Respond
+                                                                 ├─(1) Load review queue ─> Build review page ─> Return review page
+                                                                 ├─(2) Read decision ─> Record decision ─┬─> Plan Jira tasks ─> Create Jira task ─> Collect task keys ─> Record task keys
+                                                                 │                                       └─> Decision response ─> HTML or JSON
+                                                                 └─(3) Load report ─> Build report page ─> Return report page
 ```
 
 ---
@@ -88,8 +88,12 @@ Change detection is deterministic and has to be reliable, so it's Python with pr
 ### Step 8. Five entry points
 `Every morning at 07:00` (Schedule, cron `0 7 * * *`), and four Webhooks, each **Respond: Using 'Respond to Webhook' node**: `POST reg/run`, `GET reg/review`, `POST reg/decide`, `GET reg/report`.
 
-### Step 9. `Settings`
-Edit Fields, **Include Other Input Fields: on**, with the fields in the README. All five entry points connect to it, so configuration lives in one place.
+### Step 9. `Load settings` and `Settings`
+Settings live in the database (`reg.settings`, created by [`03-self-serve.sql`](init-db/03-self-serve.sql)) so they can be edited in the setup console. All five entry points connect to `Load settings` (Postgres, Execute Query):
+```sql
+SELECT reg.get_settings() AS settings, $1::jsonb AS trigger
+```
+Query Parameters: `{{ [ JSON.stringify($json) ] }}`, which carries what the trigger received (webhook body, query, URL) through the query. Then `Settings` (Code, [`00-settings.js`](workflows/code/00-settings.js)) merges the two into one item, so every later node reads `$('Settings').first().json.triageModel` and so on, and `Route` still sees the trigger's `webhookUrl`.
 
 ### Step 10. `Route` (Switch)
 Mode **Expression**, 4 outputs:

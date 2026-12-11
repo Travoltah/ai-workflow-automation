@@ -1,0 +1,19 @@
+control_id,name,description,domain,framework,framework_ref
+ISO42001-4-SCOPE,AI management system scope and context,"The scope of the AI management system, internal and external issues, interested parties and our role (provider, developer, user) are determined and documented.",AI governance,ISO/IEC 42001:2023,Clause 4
+ISO42001-5-LEADERSHIP,Leadership commitment and AI policy,"Top management sets an AI policy and AI objectives, assigns roles and responsibilities, and supports the AI management system.",AI governance,ISO/IEC 42001:2023,Clause 5
+ISO42001-6.1.2-RISK,AI risk assessment,"AI risks are assessed with a defined, repeatable process that considers effects on the organisation, individuals and society.",AI risk,ISO/IEC 42001:2023,Clause 6.1.2
+ISO42001-6.1.3-TREAT,AI risk treatment,"AI risk treatment options are chosen, the needed controls are compared with Annex A, and a statement of applicability is kept.",AI risk,ISO/IEC 42001:2023,Clause 6.1.3
+ISO42001-6.1.4-IMPACT,AI system impact assessment,"The potential consequences of AI systems for individuals, groups and society are assessed and documented.",AI risk,ISO/IEC 42001:2023,Clause 6.1.4
+ISO42001-7-SUPPORT,"Resources, competence and awareness","Resources, competence, awareness, communication and documented information needed for the AI management system are provided and kept.",AI governance,ISO/IEC 42001:2023,Clause 7
+ISO42001-9.2-AUDIT,Internal audit,The AI management system is audited internally at planned intervals.,AI governance,ISO/IEC 42001:2023,Clause 9.2
+ISO42001-9.3-REVIEW,Management review,"Top management reviews the AI management system at planned intervals, including changes in external issues such as new regulation.",AI governance,ISO/IEC 42001:2023,Clause 9.3
+ISO42001-10-IMPROVE,"Nonconformity, corrective action and improvement","Nonconformities are corrected, their causes addressed, and the AI management system is continually improved.",AI governance,ISO/IEC 42001:2023,Clause 10
+ISO42001-A2-POLICIES,Policies related to AI,"An AI policy is documented, aligned with other organisational policies and reviewed at planned intervals.",AI governance,ISO/IEC 42001:2023,Annex A.2
+ISO42001-A3-ORG,Internal organisation for AI,"Roles and responsibilities for AI are defined and allocated, and there is a process to report concerns about AI systems.",AI governance,ISO/IEC 42001:2023,Annex A.3
+ISO42001-A4-RESOURCES,Resources for AI systems,"Data, tools, computing and human resources for each AI system are identified and documented.",AI lifecycle,ISO/IEC 42001:2023,Annex A.4
+ISO42001-A5-IMPACTS,Assessing impacts of AI systems,"A process assesses and documents the impact of AI systems on individuals, groups and society through their life cycle.",AI risk,ISO/IEC 42001:2023,Annex A.5
+ISO42001-A6-LIFECYCLE,AI system life cycle,"Objectives and processes for responsible design and development are set, and requirements, design, verification and validation, deployment, operation and monitoring, technical documentation and event logs are managed.",AI lifecycle,ISO/IEC 42001:2023,Annex A.6
+ISO42001-A7-DATA,Data for AI systems,"Data for AI systems is managed for acquisition, quality, provenance and preparation.",Data governance,ISO/IEC 42001:2023,Annex A.7
+ISO42001-A8-INFO,Information for interested parties,"Users and other interested parties get the information they need about AI systems, including how to report adverse impacts, and incidents are communicated.",Transparency,ISO/IEC 42001:2023,Annex A.8
+ISO42001-A9-USE,Use of AI systems,"AI systems are used responsibly, for their intended purpose and within defined objectives.",AI governance,ISO/IEC 42001:2023,Annex A.9
+ISO42001-A10-THIRD-PARTY,Third-party and customer relationships,"Responsibilities across suppliers, partners and customers are allocated, and suppliers' AI services and products meet our requirements.",Third parties,ISO/IEC 42001:2023,Annex A.10

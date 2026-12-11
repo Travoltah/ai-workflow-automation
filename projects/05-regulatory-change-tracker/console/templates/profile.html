@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Company profile{% endblock %}
+{% block content %}
+<h1>Company profile</h1>
+<p class="lead">The AI reads this to decide whether a change matters to you. Code uses your markets to set each change's priority:
+   <strong>high</strong> where you operate, <strong>lower</strong> where you only watch.</p>
+{% set p = profile or {} %}
+<form method="post" action="/profile" class="card form">
+  <label for="name">Organisation name</label>
+  <input id="name" name="name" value="{{ p.name or '' }}" required>
+
+  <label for="sector">Sector</label>
+  <input id="sector" name="sector" value="{{ p.sector or '' }}" placeholder="Insurance: motor and health" required>
+
+  <fieldset>
+    <legend>Markets</legend>
+    <p class="hint">Where you <strong>operate</strong>, and where you only <strong>watch</strong> (planned markets, partners). Missing a market? <a href="/markets">Add it</a>.</p>
+    <table class="compact">
+      <thead><tr><th scope="col">Market</th><th scope="col">Operate</th><th scope="col">Watch</th><th scope="col">Neither</th></tr></thead>
+      <tbody>
+      {% for m in markets %}
+        {% set state = "operate" if m.code in (p.markets or []) else ("watch" if m.code in (p.watch_markets or []) else "none") %}
+        <tr>
+          <th scope="row">{{ m.name }} <span class="muted">{{ m.code }}</span></th>
+          <td><input type="radio" name="market_{{ m.code }}" value="operate" aria-label="Operate in {{ m.name }}" {% if state == "operate" %}checked{% endif %}
+                     onchange="syncMarkets()"></td>
+          <td><input type="radio" name="market_{{ m.code }}" value="watch" aria-label="Watch {{ m.name }}" {% if state == "watch" %}checked{% endif %}
+                     onchange="syncMarkets()"></td>
+          <td><input type="radio" name="market_{{ m.code }}" value="none" aria-label="Neither for {{ m.name }}" {% if state == "none" %}checked{% endif %}
+                     onchange="syncMarkets()"></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div id="market-fields">
+      {% for c in p.markets or [] %}<input type="hidden" name="markets" value="{{ c }}">{% endfor %}
+      {% for c in p.watch_markets or [] %}<input type="hidden" name="watch_markets" value="{{ c }}">{% endfor %}
+    </div>
+  </fieldset>
+
+  <label for="ai_uses">How you use AI <span class="hint">one per line</span></label>
+  <textarea id="ai_uses" name="ai_uses" rows="4" placeholder="credit scoring&#10;customer support chatbot">{{ (p.ai_uses or [])|join("\n") }}</textarea>
+
+  <label for="data_types">Data you handle <span class="hint">one per line</span></label>
+  <textarea id="data_types" name="data_types" rows="4" placeholder="personal data&#10;health data">{{ (p.data_types or [])|join("\n") }}</textarea>
+
+  <label for="description">What your organisation does</label>
+  <textarea id="description" name="description" rows="4" required>{{ p.description or '' }}</textarea>
+
+  <button class="primary">Save profile</button>
+</form>
+<script>
+// Radio buttons per market become the "markets" and "watch_markets" lists the server expects.
+function syncMarkets() {
+  const box = document.getElementById('market-fields');
+  box.innerHTML = '';
+  document.querySelectorAll('input[type=radio][name^="market_"]:checked').forEach((r) => {
+    if (r.value === 'none') return;
+    const h = document.createElement('input');
+    h.type = 'hidden';
+    h.name = r.value === 'operate' ? 'markets' : 'watch_markets';
+    h.value = r.name.slice(7);
+    box.appendChild(h);
+  });
+}
+</script>
+{% endblock %}

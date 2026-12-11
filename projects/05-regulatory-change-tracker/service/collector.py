@@ -127,6 +127,35 @@ def read_item(client, method: str, item: dict, cfg: dict, page_body: str | None)
     return item["title"], "\n".join(x for x in (item["title"], item["summary"]) if x)
 
 
+def preview(method: str, url: str, cfg: dict, client: httpx.Client | None = None, sample_items: int = 2) -> dict:
+    """Reads a source without saving anything, so a new source can be tested before it is switched on.
+    Returns the items found and the clean text of the first few, or the error."""
+    own_client = client is None
+    client = client or httpx.Client(headers={"User-Agent": UA}, timeout=30, follow_redirects=True)
+    result = {"ok": False, "items": [], "samples": [], "error": None}
+    try:
+        body = fetch(client, url)
+        items = list_items(method, url, body, cfg)
+        result["items"] = [{"url": i["url"], "title": i["title"], "date": i["date"]} for i in items]
+        for item in items[:sample_items]:
+            try:
+                title, text = read_item(client, method, item, cfg, body)
+                result["samples"].append({"url": item["url"], "title": title, "chars": len(text), "text": text[:800]})
+            except Exception as e:
+                result["samples"].append({"url": item["url"], "title": item["title"], "chars": 0, "text": "", "error": f"{type(e).__name__}: {e}"[:300]})
+        result["ok"] = bool(items) and any(s["chars"] for s in result["samples"])
+        if not items:
+            result["error"] = "No items found: check the method, the field mapping or the link selector."
+        elif not result["ok"]:
+            result["error"] = "Items were found, but no text could be extracted from them."
+    except Exception as e:
+        result["error"] = f"{type(e).__name__}: {e}"[:500]
+    finally:
+        if own_client:
+            client.close()
+    return result
+
+
 def collect(conn, source_id: int, run_id: int, client: httpx.Client | None = None) -> dict:
     """Checks one source for one run and records everything. Returns a summary for n8n."""
     t0 = time.time()

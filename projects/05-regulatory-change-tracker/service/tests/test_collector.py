@@ -68,3 +68,39 @@ def test_list_items_html_index_resolves_relative_links_and_caps():
 
 def test_list_items_html_page_is_one_item():
     assert list_items("html_page", "http://x/p.html", PAGE, {}) == [{"url": "http://x/p.html", "title": "", "date": None, "summary": ""}]
+
+
+class FakeClient:
+    """Serves fixed pages by URL, like httpx.Client.get."""
+    def __init__(self, pages):
+        self.pages = pages
+
+    def get(self, url):
+        class R:
+            def __init__(self, text, status):
+                self.text, self.status_code = text, status
+
+            def raise_for_status(self):
+                if self.status_code >= 400:
+                    raise RuntimeError(f"HTTP {self.status_code}")
+        return R(*self.pages.get(url, ("", 404)))
+
+
+def test_preview_lists_items_and_sample_text_without_saving():
+    from collector import preview
+    index = '<html><body><a class="doc" href="/n/1.html">Notice 1</a><a class="doc" href="/n/2.html">Notice 2</a></body></html>'
+    client = FakeClient({"http://x/index.html": (index, 200), "http://x/n/1.html": (PAGE, 200), "http://x/n/2.html": (PAGE, 200)})
+    result = preview("html_index", "http://x/index.html", {"link_selector": "a.doc"}, client=client)
+    assert result["ok"] and result["error"] is None
+    assert [i["url"] for i in result["items"]] == ["http://x/n/1.html", "http://x/n/2.html"]
+    assert result["samples"][0]["title"] == "Breach notification"   # the page's own heading
+    assert "Notify within 72 hours." in result["samples"][0]["text"]
+
+
+def test_preview_explains_an_empty_selector_and_a_dead_url():
+    from collector import preview
+    client = FakeClient({"http://x/index.html": ("<html><body><a href='/a'>A</a></body></html>", 200)})
+    empty = preview("html_index", "http://x/index.html", {"link_selector": "a.doc"}, client=client)
+    assert not empty["ok"] and "No items found" in empty["error"]
+    dead = preview("rss", "http://x/missing.xml", {}, client=client)
+    assert not dead["ok"] and "404" in dead["error"]

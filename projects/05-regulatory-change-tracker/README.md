@@ -9,6 +9,7 @@ The design rule: **code finds what changed and checks the AI; the AI reads and i
 | **Category** | AI Workflow Automation · Regulatory compliance · AI & data governance |
 | **Stack** | n8n 2.47 · Python collector service (FastAPI, httpx, feedparser, BeautifulSoup) · PostgreSQL 17 · Claude Haiku 5.5 (triage) + Claude Opus 5.5 (briefs), structured outputs · Jira Cloud REST API · Docker Compose |
 | **Status** | Tested end to end on 2026-11-16 against mock regulators in 5 markets: **17 of 17 quality gates passed**, 10 of 10 planted changes detected and correctly triaged, 27 of 27 quotes verified, **$0.24** for the run with changes. The collector also baselined 75 documents from 4 real feeds (Federal Register, NIST, European Commission, EUR-Lex) for $0 |
+| **Set it up yourself** | `docker compose up`, then a **setup console** in the browser: company profile, markets, starter control libraries (NIST AI RMF, EU AI Act, GDPR, ISO/IEC 42001), a catalogue of tested regulator feeds, settings and a setup check. No SQL, no workflow editing |
 | **Build it yourself** | [BUILD-GUIDE.md](BUILD-GUIDE.md) |
 
 ![Report: deadlines across markets, what changed, triage and status](assets/report.png)
@@ -51,9 +52,11 @@ flowchart LR
 
 | Part | Role |
 |---|---|
-| **Collector** (`service/`, Python) | Lists items from RSS, a JSON API (field mapping), an HTML index (link selector) or a single page; fetches and cleans the main text (no navigation, headers, footers; per-source ignore patterns such as "Last updated:"); SHA-256 fingerprint; paragraph diff for amended pages; records source health. **8 unit tests** |
-| **PostgreSQL** (`reg_tracker`) | Sources, documents and every version, changes, triage, briefs, verification, review decisions, tasks; jurisdictions, the control library and the company profile; functions for each step and views for dashboards |
-| **n8n workflow** (47 nodes + 4 notes) | Schedule + four webhooks (run, review page, decision, report), the two Claude steps, the code checks, Jira, Slack, responses |
+| **Setup console** (`console/`, Python) | The organisation sets itself up in the browser: profile, markets, controls (starter libraries, CSV upload and download), sources (catalogue, test before adding), settings, a setup check, **Run now**, and a log of every configuration change. **19 unit tests** |
+| **Setup step** (`setup/`) | On every `docker compose up`: creates the n8n credentials from `.env`, imports and publishes the workflow |
+| **Collector** (`service/`, Python) | Lists items from RSS, a JSON API (field mapping), an HTML index (link selector) or a single page; fetches and cleans the main text (no navigation, headers, footers; per-source ignore patterns such as "Last updated:"); SHA-256 fingerprint; paragraph diff for amended pages; records source health; previews a source without saving, for the console's **Test** button. **10 unit tests** |
+| **PostgreSQL** (`reg_tracker`) | Sources, documents and every version, changes, triage, briefs, verification, review decisions, tasks; jurisdictions, the control library, the company profile and the settings; a log of configuration changes; functions for each step and views for dashboards |
+| **n8n workflow** (48 nodes + 4 notes) | Schedule + four webhooks (run, review page, decision, report), settings read from the database, the two Claude steps, the code checks, Jira, Slack, responses |
 | **Claude Haiku 5.5** | One call per run classifies every change |
 | **Claude Opus 5.5** | One call per relevant change writes the brief (structured output) |
 | **Mock regulators** (`mock-regulators/`) | Five fictional regulators with a day-1 baseline and a day-2 set of planted changes, for demos and the evaluation |
@@ -77,6 +80,9 @@ A 20-control library across AI governance, privacy, security, credit and complia
 05-regulatory-change-tracker/
 ├── README.md · BUILD-GUIDE.md · docker-compose.yml · .env.example
 ├── init-db/            00 database (UTC) · 01 schema and functions · 02 markets, controls, profile, sources
+│                       03 settings, configuration log, source catalogue (also applied on every start, to upgrade)
+├── setup/              bootstrap.sh + make-credentials.js: credentials from .env, import and publish the workflow
+├── console/            the setup console: app.py, validate.py, store.py, checks.py, templates/, libraries/, tests/
 ├── service/            the collector: app.py, collector.py, tests/, Dockerfile
 ├── mock-regulators/    server.py: five fictional regulators, day1 / day2
 ├── workflows/          01-regulatory-change-tracker.json + code/ (every Code node as a .js file)
@@ -87,37 +93,42 @@ A 20-control library across AI governance, privacy, security, credit and complia
 
 ---
 
-## Setup (about 15 minutes)
+## Setup (about 10 minutes, no SQL)
 
 ### Prerequisites
-Docker Desktop, an Anthropic API key, Python 3.9+ (evaluation; standard library only) and, optionally, Node.js (guardrail tests). Jira Cloud, or the mock Jira included.
+Docker Desktop and an Anthropic API key. Optional: Jira Cloud (a mock Jira is included for the demo), a Slack incoming webhook, and Python 3.9+ for the evaluation.
 
-### 1. Start the stack
+### 1. Fill in `.env` and start
 ```bash
-cp .env.example .env             # fill in the passwords and the encryption key
+cp .env.example .env      # set POSTGRES_PASSWORD, N8N_ENCRYPTION_KEY, ANTHROPIC_API_KEY and CONSOLE_PASSWORD
 docker compose --profile demo up -d --build
 ```
-The database, schema, markets, controls, profile and sources are created on first start. n8n: http://localhost:5678.
+On every start, the `setup` step creates the n8n credentials from `.env` (database, Claude, Jira), imports the workflow and publishes it, so the 07:00 schedule and the review and report pages are live. You don't need to open n8n.
 
-### 2. Import the workflow, fill in Settings, create credentials
-**Workflows → Import from file →** `workflows/01-regulatory-change-tracker.json`.
+### 2. Open the setup console: http://localhost:8080
+Sign in with `CONSOLE_USER` (default `admin`) and `CONSOLE_PASSWORD`. The **Overview** page runs a setup check (database, collector, n8n, workflow, Claude key and model IDs, profile, controls, sources, Jira, last and next run) and links each item to the page that fixes it.
 
-| Settings field | Value |
+It starts in **demo mode**: five fictional regulators, a fictional company and the mock Jira. Click **Run now** to see it work. When you're ready, click **Set up for my organisation**, then:
+
+| Page | What you do there |
 |---|---|
-| `triageModel` · `analysisModel` | `claude-haiku-5-5` · `claude-opus-5-5` |
-| `maxBriefs` | Opus briefs per run (cost cap, default 8); the rest wait for the next run |
-| `collectorUrl` | `http://collector:8000` |
-| `jiraEnabled` · `jiraBaseUrl` · `jiraProjectKey` · `jiraIssueType` | Your Jira, or `http://mock-jira:8089` for the mock |
-| `slackWebhookUrl` | Optional |
-| `reportUrl` · `reviewUrl` · `decideUrl` | `http://localhost:5678/webhook/reg/report`, `…/reg/review`, `…/reg/decide` |
+| **Profile** | Your organisation, sector, the markets where you **operate** and those you **watch**, how you use AI, the data you handle |
+| **Markets** | Add a market (for example `KE`, `US-CA`) with a short note on how law works there |
+| **Controls** | Import a starter library (NIST AI RMF, EU AI Act, GDPR, ISO/IEC 42001) with a default owner, upload your own CSV, or edit controls one by one. Download them as CSV to edit in Excel |
+| **Sources** | Switch on tested regulator feeds for your markets, or add your own: **Test** shows what the tracker would read before you save |
+| **Settings** | Models, briefs per run (cost cap), Jira project, Slack webhook, the address of n8n for links |
+| **Activity** | Who changed what in the console, and when |
 
-| Credential | Used by | Values |
-|---|---|---|
-| **Postgres** | the 9 Postgres nodes | Host `postgres`, database `reg_tracker`, your `POSTGRES_USER` / `POSTGRES_PASSWORD`, SSL disabled |
-| **Anthropic** | `Triage changes`, `Write brief` | Your API key |
-| **Jira SW Cloud API** | `Create Jira task` | Email, API token, domain (mock: any values, `http://mock-jira:8089`) |
+Secrets stay in `.env`, not in the console: after changing a key there, run `docker compose up -d` again.
+
+<details>
+<summary>Setting it up by hand in n8n instead</summary>
+
+Set `WORKFLOW_AUTO_IMPORT=false` in `.env` to stop the setup step replacing the workflow, then edit it in n8n at http://localhost:5678. The workflow reads its settings from `reg.settings` (the console's Settings page). The credentials it uses are `Reg Tracker Postgres` (host `postgres`, database `reg_tracker`), `Reg Tracker Anthropic` and `Reg Tracker Jira`.
+</details>
 
 ### 3. Try it with the mock regulators
+Use **Run now** in the console, or the API:
 ```bash
 curl -X POST http://localhost:5678/webhook/reg/run -H "Content-Type: application/json" -d '{"trigger":"demo","force":true}'   # day 1: baseline, $0
 curl "http://localhost:8090/_scenario?name=day2"
@@ -130,7 +141,7 @@ Then open the **review queue** at http://localhost:5678/webhook/reg/review, appr
 python evaluation/evaluate.py --url http://localhost:5678/webhook --pg-container reg-postgres --pg-user <POSTGRES_USER> \
     --collector-container reg-collector --mock-url http://localhost:8090
 ```
-It resets the tracker's data, so run it on a demo database only.
+It resets the tracker's data and puts it back in demo mode, and it expects the demo company's profile and controls: run it on a separate demo install only.
 
 ---
 
@@ -190,19 +201,21 @@ With the four real sources switched on, one run fetched **75 documents** (Federa
 
 ## Using it in your organisation
 
-1. **Profile:** edit `reg.company_profile` with your markets, watch markets, AI uses and data types.
-2. **Controls:** replace `reg.controls` with your control library and owners. Briefs can only map to controls that exist there.
-3. **Sources:** add rows to `reg.sources` per regulator: `rss`, `json_api` (with a field mapping), `html_index` (with a link selector) or `html_page` (with `ignore_patterns` for volatile lines such as "Last updated").
-4. **Markets:** add a row to `reg.jurisdictions` with a short, accurate note on how law works there. The model uses it to judge whether something is binding.
+Everything below is done in the setup console (http://localhost:8080); nothing needs SQL.
+
+1. **Profile:** your markets, watch markets, AI uses and data types.
+2. **Controls:** start from a library (NIST AI RMF, EU AI Act, GDPR, ISO/IEC 42001), delete what doesn't apply, add your own, and give each control an owner. Briefs can only map to controls that exist there. The libraries are summaries to adapt, not legal advice.
+3. **Sources:** the catalogue has tested feeds for the EU (EDPB, EDPS, European Commission, EUR-Lex), the UK (legislation.gov.uk, DSIT, AI Security Institute, FCA), the US (Federal Register, NIST, CFPB) and South Africa (Information Regulator). Add others as `rss`, `json_api` (with a field mapping), `html_index` (with a link selector) or `html_page` (with `ignore_patterns` for volatile lines such as "Last updated"), and **Test** them first.
+4. **Markets:** add one with a short, accurate note on how law works there. The model uses it to judge whether something is binding.
 5. **Measure it:** plant your own changes in the mock regulators, or label 30–50 real past publications, before you trust it.
 
 ## Configuration options & cost
 
 | Where | What |
 |---|---|
-| `Settings` | Models, `maxBriefs`, Jira, Slack, URLs |
-| `reg.sources.check_every_hours` | Check frequency per source |
-| `reg.sources.config` | `max_items`, `fetch_pages`, `ignore_patterns`, JSON field mapping, link selector |
+| Console → **Settings** (`reg.settings`) | Models, briefs per run, Jira, Slack, the address of n8n for links |
+| Console → **Sources** | Check frequency per source, and for your own sources `max_items`, `fetch_pages`, `ignore_patterns`, JSON field mapping, link selector |
+| `.env` | Secrets (Claude key, Jira email and token, database password, console password), ports, time zone of the 07:00 run |
 | `Plan triage` / `Plan briefs` | Prompts, excerpt and document size caps |
 
 **Running cost** (measured): $0 for runs with nothing new; **$0.24** for a run with 10 changes and 6 relevant ones (most of it Opus). Triage of all 10 changes cost under one cent. `maxBriefs` caps the Opus spend per run.
@@ -211,7 +224,8 @@ With the four real sources switched on, one run fetched **75 documents** (Federa
 
 - **Not legal advice.** Briefs are triage for a qualified reviewer; nothing creates a task without a person's approval.
 - **Data sent to Anthropic:** public regulatory text, your company profile and your control library. No personal or customer data.
-- **Audit trail:** every document version, change, triage, brief, verification result, review decision (who, when, note) and task is stored.
+- **Audit trail:** every document version, change, triage, brief, verification result, review decision (who, when, note) and task is stored, and every change made in the setup console (who, when, what) is logged in `reg.config_changes`.
+- **Setup console:** password-protected (`CONSOLE_PASSWORD`; it refuses to run with none or `change-me`), refuses forms sent from other sites, and listens on this computer only (`127.0.0.1`). To reach it from other machines, put it behind HTTPS (a reverse proxy) rather than publishing the port. Secrets stay in `.env`; the Slack webhook is never shown again once saved, and is masked in the log.
 - **Respectful fetching:** prefer official feeds and APIs; the collector identifies itself, checks each source at most once per `check_every_hours`, and caps items per run. Check each site's terms before adding it.
 - **Prompt injection:** publications are passed as data, the prompts tell Claude to ignore instructions inside them, outputs are fixed JSON schemas, and code checks the results.
 
@@ -223,14 +237,105 @@ With the four real sources switched on, one run fetched **75 documents** (Federa
 | A source shows `empty` | The feed or selector returned nothing; check `config.link_selector` or the field mapping |
 | A page is reported as amended every day | Something on it changes each visit (a date, a counter); add a pattern to `config.ignore_patterns` |
 | A brief is "flagged" | Read the removed items on the review page: usually a quote that wasn't copied exactly |
-| Nothing runs | Sources are only checked when due; use `{"force": true}` in the run request |
+| Nothing runs | Open the console's **Overview**: the setup check names what's missing. Sources are only checked when due; **Run now** checks them all |
+| The console says the workflow is switched off | Run `docker compose up -d`: the setup step publishes it. Check `docker compose logs setup` |
+| The console shows "set a password" | Set `CONSOLE_PASSWORD` in `.env`, then `docker compose up -d` |
 
 ## Roadmap
 
+The aim is a tracker that any organisation can install, set up and run **on its own**, without the author configuring it for them. Real users then shape what gets built next. The phases are in order: each one makes the next possible.
+
+| Phase | What it delivers | Done when |
+|---|---|---|
+| **1. Self-serve setup** | One-command install, a setup console in the browser, starter control libraries, a source catalogue and a setup check page | A new organisation goes from download to its first run without editing SQL or the workflow |
+| **2. Open-source release** | Licence, quickstart video, a hosted read-only demo, the n8n template gallery, opt-in feedback | Someone who has never spoken to the author installs it and gets a result |
+| **3. Pilot program** | 3–5 organisations (fintechs, insurers, AI governance teams) use it for 30–60 days and report agreed measures | Measured results: changes caught, hours saved, policy gaps found |
+| **4. Policy impact and update drafts** | From "this change affects these controls" to a drafted, approved update to the policy wording | See below; shaped by where the pilot organisations keep their policies |
+
+### Phase 1: self-serve setup (built)
+
+Before phase 1, a new organisation had to import the workflow and create credentials in n8n, edit the Settings node, and write SQL to set its profile, controls and sources. Phase 1 removes each of those steps:
+
+| Before | Self-serve |
+|---|---|
+| Import the workflow, create three credentials | `docker compose up` imports the workflow, creates the credentials from `.env` and switches the workflow on |
+| Edit the `Settings` node in n8n | Settings live in the database and are edited in the **setup console** |
+| Edit `reg.company_profile` in SQL | A **company profile** form: markets, watch markets, AI uses, data types |
+| Write a control library from scratch | **Starter control libraries** (NIST AI RMF, EU AI Act, GDPR, ISO/IEC 42001) to import, plus CSV upload for your own |
+| Find, test and add regulator feeds in SQL | A **source catalogue**: tested real sources per market, switched on with one click; demo sources off with one switch |
+| Wonder whether it works | A **setup check** page: database, collector, n8n, workflow on, AI key valid, every source's last status, last and next run |
+
+The organisation's control library, profile and settings stay in its own database. Nothing is sent to the author.
+
+**Tested on 2026-12-10**, on a fresh install: `docker compose up` created the credentials and published the workflow; the console switched to an organisation's own setup (profile, GDPR and EU AI Act libraries, a CSV upload, four real feeds switched on, a source added after **Test**, settings); **Run now** baselined 10 demo sources and then 4 real regulator feeds for $0; a second `docker compose up` kept every setting. With a deliberately invalid key, the Claude steps reached Anthropic and were rejected, and the console flagged the key. Still to confirm: a full run with changes on a real key since settings moved to the database, and a first install by someone other than the author (phase 2).
+
+### Phase 2: open-source release
+
+- A clear licence, a 10-minute quickstart and a short video
+- A hosted, read-only demo with the fictional Contoso Pay data, so people can try it before installing
+- Listing in the n8n template gallery
+- Feedback inside the tool: "Was this brief useful?" on every review, plus an **opt-in** anonymous usage report (off by default)
+
+### Phase 3: pilot program
+
+3–5 organisations use the tracker for 30–60 days. The measures are agreed before they start:
+- relevant changes caught, and how many they would have missed or found late
+- time from publication to a reviewed brief
+- reviewer hours per week, compared with how they did it before
+- briefs approved vs dismissed, and why
+- (once phase 4 ships) policy gaps found
+
+Each pilot ends with a short review of what worked, what didn't and what to build next.
+
+### Phase 4: policy impact and update drafts
+
+Today the tracker stops at **"this change affects these controls"**, and a Jira task goes to each control owner. Someone still has to find the policy wording that implements each control, work out what to change and get the change approved. That is usually the slowest part of keeping up with regulators.
+
+**Goal:** when a reviewer approves a change, the tracker finds the policy clauses it affects, drafts the update to each one and sends the draft to the policy owner for approval. Once approved, the update is written back to the policy document as a **suggestion**, with a full audit trail.
+
+The design rule stays the same: **code finds and checks; the AI reads and drafts; a person decides.** The tracker never publishes a policy change on its own.
+
+```mermaid
+flowchart LR
+    A[Brief approved<br/>POST /reg/decide] --> I[Find affected clauses<br/>control → clause links]
+    I --> G[Gap check<br/>obligations with<br/>no clause]
+    I --> D[Claude Opus<br/>draft update per clause<br/>with the regulator's quote]
+    D --> V[Verify draft<br/>clause exists · quote exact ·<br/>edit stays inside the clause]
+    V --> R[Policy owner review<br/>current · proposed · reason]
+    R -->|approve| W[Write back as suggestion<br/>tracked change · draft page]
+    R -->|reject| X[Recorded with note]
+    W --> J[Linked to the Jira task<br/>and the audit trail]
+```
+
+| Step | What it does | Who does it |
+|---|---|---|
+| **1. Connect** | A read-only connector imports policies from where they live. The first one will be a local folder of Word/Markdown files, then SharePoint/Word, Confluence or Google Docs, depending on what early users have | Code |
+| **2. Index** | Splits each policy into clauses (`AI Risk Policy §4.2`), keeps the clause text and a fingerprint, and links clauses to controls in `reg.controls`. The AI suggests links and a person confirms them once | Code + AI + person |
+| **3. Impact** | For an approved change, lists every clause linked to its affected controls | Code |
+| **4. Gaps** | Flags an obligation in the brief with **no** clause covering it: a missing policy, not just an outdated one | Code + AI |
+| **5. Draft** | Claude Opus proposes new wording for each affected clause and gives the source quote and the reason | AI |
+| **6. Verify** | Code checks that the clause exists and hasn't changed since it was indexed, that the quote matches the source word for word, and that the edit only touches that clause. A draft that fails a check is flagged, as briefs are today | Code |
+| **7. Approve** | The clause owner sees the current wording, the proposed wording and the regulator's quote side by side, then approves, edits or rejects | Person |
+| **8. Write back** | Approved wording goes back as a **tracked change** (Word/SharePoint), a **suggestion** (Google Docs) or a **draft version** (Confluence), never as a published edit. It links to the Jira task, and the decision is stored | Code |
+
+**Planned database additions:** `reg.policies` (document, owner, source system, version), `reg.policy_clauses` (clause id, text, fingerprint), `reg.clause_controls` (confirmed control ↔ clause links), `reg.policy_drafts` (proposed text, quotes, verification result, decision, who, when, write-back reference).
+
+**How it will be tested**, the same way as today:
+- Sample policies for the fictional Contoso Pay, with planted outdated clauses and one deliberately missing policy
+- Gates: every affected clause found, the missing policy flagged as a gap, every draft quote verified, no edit outside its clause, nothing written back without approval
+- Prompt-injection test: a policy clause that tells the model to rewrite other clauses
+
+**Out of scope:** publishing policy changes without approval, rewriting whole documents, and legal sign-off. The drafts help the policy owner; they don't replace them.
+
+**Open questions:** which policy platform to support first, how clause numbering works in real policy documents (headings, numbered paragraphs, tables), and how to handle a policy that has changed since it was indexed (re-index and re-draft, or flag it for review).
+
+### Later
+
 - A labelled set of 30–50 real past publications per market to measure triage on real data
-- Semantic search across past changes (pgvector): "what else changed on AI transparency this quarter?"
-- Close Jira tasks automatically when a control owner confirms the change is implemented
-- A weekly digest per control owner
+- A daily email digest, plus a "checked, nothing changed" message so silence never means a broken run
+- A weekly digest per control owner and per policy owner
+- Close Jira tasks automatically once the policy update is approved and the control owner confirms it has been put in place
+- Semantic search across past changes and policies (pgvector): "what else changed on AI transparency this quarter, and which of our clauses cover it?"
 
 ---
 Part of [AI Workflow Automation](../../README.md) by **Trevor Kauyu**.

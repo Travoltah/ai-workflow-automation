@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ "Add a control" if is_new else control.control_id }}{% endblock %}
+{% block content %}
+<p><a href="/controls">← Controls</a></p>
+<h1>{{ "Add a control" if is_new else "Edit " ~ control.control_id }}</h1>
+<form method="post" action="/controls/save" class="card form">
+  <input type="hidden" name="is_new" value="{{ '1' if is_new else '0' }}">
+  <label for="control_id">Control ID <span class="hint">capital letters, digits, . _ -</span></label>
+  <input id="control_id" name="control_id" value="{{ control.control_id or '' }}" {% if not is_new %}readonly{% endif %} required>
+  <label for="name">Name</label>
+  <input id="name" name="name" value="{{ control.name or '' }}" required>
+  <label for="description">What the control requires</label>
+  <textarea id="description" name="description" rows="3" required>{{ control.description or '' }}</textarea>
+  <label for="domain">Domain <span class="hint">for grouping, such as Privacy, AI governance, Security &amp; incidents</span></label>
+  <input id="domain" name="domain" value="{{ control.domain or '' }}" required>
+  <label for="owner">Owner <span class="hint">the person or role who receives the tasks</span></label>
+  <input id="owner" name="owner" value="{{ control.owner or '' }}" required>
+  <label for="framework">Framework <span class="hint">optional</span></label>
+  <input id="framework" name="framework" value="{{ control.framework or '' }}">
+  <label for="framework_ref">Framework reference <span class="hint">optional, such as Art. 35</span></label>
+  <input id="framework_ref" name="framework_ref" value="{{ control.framework_ref or '' }}">
+  <button class="primary">Save control</button>
+</form>
+{% endblock %}

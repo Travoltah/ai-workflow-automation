@@ -1,0 +1,30 @@
+[
+  {
+    "id": "nist-ai-rmf",
+    "file": "nist-ai-rmf.csv",
+    "title": "NIST AI RMF 1.0",
+    "description": "The US framework for managing AI risk (NIST AI 100-1): Govern, Map, Measure and Manage. Voluntary, and widely used as the baseline for AI governance programmes.",
+    "note": "Controls are at category level, with a few key subcategories (such as the AI inventory in GOVERN 1.6)."
+  },
+  {
+    "id": "eu-ai-act",
+    "file": "eu-ai-act.csv",
+    "title": "EU AI Act",
+    "description": "Regulation (EU) 2024/1689. Obligations depend on your role: controls marked \"providers\" apply if you build or place AI systems on the market; the rest apply to deployers too.",
+    "note": "Remove the controls for roles and risk levels that don't apply to you."
+  },
+  {
+    "id": "gdpr",
+    "file": "gdpr.csv",
+    "title": "GDPR",
+    "description": "Regulation (EU) 2016/679: core data protection controls, including automated decision-making (Art. 22), DPIAs and breach notification.",
+    "note": "A useful base for other data protection laws modelled on the GDPR, such as POPIA (South Africa) and Zimbabwe's Cyber and Data Protection Act. Add their specific requirements."
+  },
+  {
+    "id": "iso-42001",
+    "file": "iso-42001.csv",
+    "title": "ISO/IEC 42001:2023",
+    "description": "The international standard for an AI management system: management system clauses 4–10 and the Annex A control areas.",
+    "note": "Summaries in our own words with clause references, at the level of Annex A control areas. Check them against your licensed copy of the standard."
+  }
+]

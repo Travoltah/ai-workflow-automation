@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Controls{% endblock %}
+{% block content %}
+<h1>Controls</h1>
+<p class="lead">Briefs map each regulatory change to the controls it affects, and an approved change creates one task per control,
+   for its owner. Briefs can only name controls listed here.</p>
+
+<div class="grid2">
+  <section class="card">
+    <h2>Import a starter library</h2>
+    <form method="post" action="/controls/library" class="form">
+      {% for lib in libraries %}
+      <label class="choice">
+        <input type="radio" name="library" value="{{ lib.id }}" {% if loop.first %}checked{% endif %}>
+        <span><strong>{{ lib.title }}</strong> <span class="muted">{{ lib.count }} controls</span><br>
+          {{ lib.description }} <em>{{ lib.note }}</em></span>
+      </label>
+      {% endfor %}
+      <label for="owner">Owner for the imported controls <span class="hint">change individual owners afterwards</span></label>
+      <input id="owner" name="owner" placeholder="Head of Compliance" required>
+      <label class="check"><input type="checkbox" name="overwrite"> Replace controls that already have the same ID</label>
+      <button class="primary">Import</button>
+    </form>
+    <p class="hint">Starter controls are summaries to adapt, not legal advice. Delete those that don't apply to you.</p>
+  </section>
+
+  <section class="card">
+    <h2>Upload your own</h2>
+    <form method="post" action="/controls/upload" enctype="multipart/form-data" class="form">
+      <label for="file">CSV file <span class="hint">columns: control_id, name, description, domain, owner; optional: framework, framework_ref</span></label>
+      <input id="file" type="file" name="file" accept=".csv,text/csv" required>
+      <label class="check"><input type="checkbox" name="overwrite"> Replace controls that already have the same ID</label>
+      <button class="primary">Upload</button>
+    </form>
+    <p><a href="/controls/template.csv">Download a template</a> · <a href="/controls/export.csv">Download current controls</a>
+       (edit in Excel, save as CSV UTF-8, upload with “replace” ticked)</p>
+    <p><a href="/controls/new">Add one control by hand</a></p>
+    {% if demo_count %}
+    <form method="post" action="/controls/remove-demo" onsubmit="return confirm('Remove the demo company\'s controls?')">
+      <p>{{ demo_count }} of these are the fictional demo company's controls.</p>
+      <button>Remove the demo controls</button>
+    </form>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card">
+  <h2>{{ controls|length }} controls</h2>
+  {% if controls %}
+  <table>
+    <thead><tr><th scope="col">ID</th><th scope="col">Control</th><th scope="col">Domain</th><th scope="col">Owner</th><th scope="col">Framework</th><th scope="col">Tasks</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
+    <tbody>
+    {% for c in controls %}
+      <tr>
+        <td><code>{{ c.control_id }}</code></td>
+        <td><strong>{{ c.name }}</strong><br><span class="muted">{{ c.description }}</span></td>
+        <td>{{ c.domain }}</td>
+        <td>{{ c.owner }}</td>
+        <td>{% if c.framework %}{{ c.framework }}<br><span class="muted">{{ c.framework_ref }}</span>{% endif %}</td>
+        <td>{{ c.tasks }}</td>
+        <td class="actions">
+          <a href="/controls/{{ c.control_id|urlencode }}">Edit</a>
+          {% if not c.tasks %}
+          <form method="post" action="/controls/{{ c.control_id|urlencode }}/delete" onsubmit="return confirm('Delete {{ c.control_id }}?')"><button class="link">Delete</button></form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p>No controls yet. Import a starter library or upload your own.</p>{% endif %}
+</section>
+{% endblock %}

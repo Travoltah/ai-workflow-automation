@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Setup{% endblock %} · Reg Tracker</title>
+<link rel="stylesheet" href="/static/console.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">Reg Tracker <span>setup console</span></div>
+  <nav aria-label="Main">
+    {% for href, label in [("/", "Overview"), ("/profile", "Profile"), ("/markets", "Markets"), ("/controls", "Controls"),
+                           ("/sources", "Sources"), ("/settings", "Settings"), ("/activity", "Activity")] %}
+      <a href="{{ href }}"{% if path == href or (href != "/" and path.startswith(href)) %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <div class="links">
+    <a href="{{ public }}/webhook/reg/review" target="_blank" rel="noopener">Review queue ↗</a>
+    <a href="{{ public }}/webhook/reg/report" target="_blank" rel="noopener">Report ↗</a>
+  </div>
+</header>
+{% if settings.mode == "demo" %}
+<div class="mode-banner" role="status">
+  <strong>Demo mode:</strong> fictional regulators, a fictional company and a mock Jira.
+  {% if path != "/" %}<a href="/">Switch to your organisation</a> on the Overview page when you're ready.{% endif %}
+</div>
+{% endif %}
+<main>
+  {% for m in ok %}<div class="flash ok" role="status">{{ m }}</div>{% endfor %}
+  {% for m in err %}<div class="flash err" role="alert">{{ m }}</div>{% endfor %}
+  {% if errors %}
+  <div class="flash err" role="alert">
+    <strong>Not saved yet. Please fix:</strong>
+    <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="foot">Signed in as {{ user }} · Every change here is recorded under <a href="/activity">Activity</a>.</footer>
+</body>
+</html>

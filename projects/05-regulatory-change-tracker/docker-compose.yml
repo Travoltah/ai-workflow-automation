@@ -1,7 +1,8 @@
 # Self-hosted stack for the regulatory change tracker:
-#   PostgreSQL (n8n storage + reg_tracker)  +  n8n  +  collector (fetches sources, detects changes, no AI)
-#   + mock regulators and mock Jira for demos and the evaluation:  docker compose --profile demo up -d --build
-# Start:  docker compose up -d --build      Stop:  docker compose stop      Wipe data:  docker compose down -v
+#   PostgreSQL (n8n storage + reg_tracker)  +  setup (credentials and workflow, from .env)  +  n8n
+#   + collector (fetches sources, detects changes, no AI)  +  console (set it up in the browser: http://localhost:8080)
+#   + mock regulators and mock Jira for the demo and the evaluation (profile "demo")
+# Start:  docker compose --profile demo up -d --build      Stop:  docker compose stop      Wipe data:  docker compose down -v
 
 services:
   postgres:
@@ -16,10 +17,38 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ./init-db:/docker-entrypoint-initdb.d:ro    # creates reg_tracker, the schema and the reference data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d n8n"]
+      # Over TCP: during first-start initialisation Postgres only listens on its socket, so this waits for the init scripts.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER} -d reg_tracker"]
       interval: 5s
       timeout: 5s
       retries: 10
+
+  # One-off, on every start: creates the n8n credentials from .env, imports and publishes the workflow.
+  setup:
+    image: docker.n8n.io/n8nio/n8n:2.47.7
+    entrypoint: ["/bin/sh", "/setup/bootstrap.sh"]
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_DATABASE: n8n
+      DB_POSTGRESDB_USER: ${POSTGRES_USER}
+      DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD}
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      JIRA_EMAIL: ${JIRA_EMAIL:-}
+      JIRA_API_TOKEN: ${JIRA_API_TOKEN:-}
+      JIRA_BASE_URL: ${JIRA_BASE_URL:-}
+      WORKFLOW_AUTO_IMPORT: ${WORKFLOW_AUTO_IMPORT:-true}
+      N8N_DIAGNOSTICS_ENABLED: "false"
+    volumes:
+      - ./setup:/setup:ro
+      - ./workflows:/workflows:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
 
   n8n:
     image: docker.n8n.io/n8nio/n8n:2.47.7
@@ -42,6 +71,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      setup:
+        condition: service_completed_successfully
 
   collector:
     build: ./service
@@ -52,7 +83,31 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    # No published port: only n8n calls it, inside the Docker network.
+    # No published port: only n8n and the console call it, inside the Docker network.
+
+  console:
+    build: ./console
+    container_name: reg-console
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${CONSOLE_PORT:-8080}:8080"   # this computer only; see README before exposing it
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/reg_tracker
+      N8N_DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/n8n
+      N8N_INTERNAL_URL: http://n8n:5678
+      N8N_PUBLIC_URL: http://localhost:${N8N_PORT:-5678}
+      COLLECTOR_URL: http://collector:8000
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      JIRA_EMAIL: ${JIRA_EMAIL:-}
+      JIRA_API_TOKEN: ${JIRA_API_TOKEN:-}
+      CONSOLE_USER: ${CONSOLE_USER:-admin}
+      CONSOLE_PASSWORD: ${CONSOLE_PASSWORD:-}
+      TIMEZONE: ${TIMEZONE:-Africa/Harare}
+    volumes:
+      - ./init-db/03-self-serve.sql:/init-db/03-self-serve.sql:ro   # applied on start, so existing installs upgrade
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   mock-regulators:
     profiles: ["demo"]
