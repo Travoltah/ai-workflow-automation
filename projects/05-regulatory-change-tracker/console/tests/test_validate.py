@@ -172,3 +172,13 @@ def test_settings_jira_checked_only_when_on():
 def test_settings_reject_bad_model_ids_and_brief_cap():
     _, errors = validate.settings({**GOOD, "triage_model": "Claude Haiku", "max_briefs": "500"}, {})
     assert any("Triage model" in e for e in errors) and any("0 to 50" in e for e in errors)
+
+
+def test_settings_provider_switch_swaps_suggested_models_only():
+    s, errors = validate.settings({**GOOD, "llm_provider": "nvidia"}, {"llm_provider": "anthropic"})
+    assert errors == [] and (s["triage_model"], s["analysis_model"]) == ("nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3-ultra-550b-a55b")
+    custom = {**GOOD, "llm_provider": "nvidia", "triage_model": "meta/llama-3.3-70b-instruct"}
+    s, errors = validate.settings(custom, {"llm_provider": "anthropic"})      # a model the person typed is kept
+    assert errors == [] and s["triage_model"] == "meta/llama-3.3-70b-instruct"
+    _, errors = validate.settings({**GOOD, "llm_provider": "openai"}, {})
+    assert any("AI provider" in e for e in errors)

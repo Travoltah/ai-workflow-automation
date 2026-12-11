@@ -37,6 +37,7 @@ class Config:
     n8n_public_url: str = field(default_factory=lambda: os.environ.get("N8N_PUBLIC_URL", "http://localhost:5678"))
     collector_url: str = field(default_factory=lambda: os.environ.get("COLLECTOR_URL", "http://collector:8000"))
     anthropic_api_key: str = field(default_factory=lambda: os.environ.get("ANTHROPIC_API_KEY", "").strip())
+    nvidia_api_key: str = field(default_factory=lambda: os.environ.get("NVIDIA_API_KEY", "").strip())
     jira_credentials_set: bool = field(default_factory=lambda: bool(os.environ.get("JIRA_EMAIL", "").strip()
                                                                     and os.environ.get("JIRA_API_TOKEN", "").strip()))
     user: str = field(default_factory=lambda: os.environ.get("CONSOLE_USER", "admin").strip() or "admin")

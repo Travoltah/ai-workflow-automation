@@ -131,6 +131,8 @@ Query Parameters: `{{ [ $('List sources').first().json.run_id ] }}`. *Execute On
 ### Step 15. `Any changes?` (If) → `Triage changes` (HTTP Request)
 Condition `{{ $json.needsTriage }}`. The HTTP node: POST `https://api.anthropic.com/v1/messages`, Anthropic credential, header `anthropic-version: 2026-10-21`, body `{{ JSON.stringify($json.anthropicRequest) }}`, On Error → Continue, Retry 3 × 5,000 ms.
 
+**Optional, NVIDIA instead of Claude:** put an If node `Triage on NVIDIA?` between `Any changes?` and `Triage changes`, condition `{{ $json.provider }}` equals `nvidia`. Its true branch goes to `Triage changes (NVIDIA)`: POST `https://integrate.api.nvidia.com/v1/chat/completions`, Generic Credential → Header Auth (`Authorization: Bearer nvapi-…`), body `{{ JSON.stringify($json.chatRequest) }}`, same error and retry options, connected to `Check triage`. `Plan triage` builds `chatRequest` (the same prompt in the OpenAI chat format, with the schema as `response_format`) when Settings say NVIDIA, and `Check triage` converts the answer back to the Anthropic shape.
+
 ### Step 16. `Check triage` (Code) / `No changes` (Code)
 [`2-check-triage.js`](workflows/code/2-check-triage.js): every change classified exactly once. **Fail-safe:** a missing classification, or a failed call, counts as **relevant**. [`3-no-changes.js`](workflows/code/3-no-changes.js) returns the same shape when nothing changed.
 
@@ -151,7 +153,7 @@ Query Parameters: `{{ [ JSON.stringify($json.triage) ] }}`. Connect both branche
 Condition `{{ $json.hasBriefs }}`; [`5-split-requests.js`](workflows/code/5-split-requests.js) makes one item per request.
 
 ### Step 20. `Write brief` (HTTP Request)
-As Step 15, plus **Options → Batching: 4 items per batch, 1,000 ms**.
+As Step 15, plus **Options → Batching: 4 items per batch, 1,000 ms**. For NVIDIA, the same pattern: `Briefs on NVIDIA?` (If) → `Write brief (NVIDIA)`, with the same batching, into `Verify briefs`.
 
 ### Step 21. `Verify briefs` (Code) / `Nothing to brief` (Code)
 [`6-verify-briefs.js`](workflows/code/6-verify-briefs.js): **the model proposes, the code decides.**

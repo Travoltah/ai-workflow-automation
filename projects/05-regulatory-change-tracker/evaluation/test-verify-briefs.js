@@ -68,6 +68,17 @@ expect('extra spaces, curly quotes and case do not cause a false rejection', tol
 const errored = run(fixture.responses.map((r, j) => (j === eu ? { error: { message: 'overloaded' } } : r)));
 expect('a failed call gets a fallback brief, flagged', [errored[eu].status, errored[eu].brief.summary.startsWith('Not analysed')], ['flagged', true]);
 
+// The same answers in the OpenAI chat format (NVIDIA build.nvidia.com), one wrapped in a code fence.
+const asChat = (r, wrap = (t) => t, finish = 'stop') => ({
+  choices: [{ message: { role: 'assistant', content: wrap(r.content.find((b) => b.type === 'text').text) }, finish_reason: finish }],
+  usage: { prompt_tokens: r.usage.input_tokens, completion_tokens: r.usage.output_tokens },
+});
+const chat = run(fixture.responses.map((r, j) => asChat(r, j === eu ? (t) => '```json\n' + t + '\n```' : undefined)));
+expect('chat-format answers get the same verdicts as the originals', chat.map((b) => b.status), real.map((b) => b.status));
+expect('chat format: usage is converted', chat[eu].usage, { input_tokens: fixture.responses[eu].usage.input_tokens, output_tokens: fixture.responses[eu].usage.output_tokens });
+const cut = run(fixture.responses.map((r, j) => (j === eu ? asChat(r, undefined, 'length') : r)));
+expect('chat format: an answer cut off at the token limit is flagged', [cut[eu].status, cut[eu].verification.removed[0]], ['flagged', 'Answer incomplete (length)']);
+
 const byJ = Object.fromEntries(real.map((b) => [titleOf(b).jurisdiction + ':' + titleOf(b).title.slice(0, 12), [b.applicability, b.priority]]));
 expect('EU (a market the company is in) is in_market / high', byJ['EU:Guidance: pe'], ['in_market', 'high']);
 expect('US (a watch market) is watch_market / medium', byJ['US:Proposed rul'], ['watch_market', 'medium']);

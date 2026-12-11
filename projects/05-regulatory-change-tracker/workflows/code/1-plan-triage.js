@@ -1,5 +1,5 @@
 // NODE: "Plan triage"  (Code node, mode: Run Once for All Items)
-// One cheap call (Claude Haiku) screens every detected change: is it a substantive change in AI,
+// One cheap call (Claude Haiku, or the model chosen in Settings) screens every detected change: is it a substantive change in AI,
 // data protection or data governance obligations for a company like ours? Most items stop here.
 // Only the changed passages are sent (capped), not whole documents.
 
@@ -47,17 +47,34 @@ const listing = changes.map((c) => [
   '</item>',
 ].join('\n')).join('\n\n');
 
+const anthropicRequest = {
+  model: settings.triageModel,
+  max_tokens: 4000,
+  system: SYSTEM_PROMPT,
+  output_config: { format: { type: 'json_schema', schema: SCHEMA } },
+  messages: [{ role: 'user', content: [{ type: 'text', text: `Classify every item, once each, by change_id.\n\n${listing}` }] }],
+};
+
+// NVIDIA (build.nvidia.com) takes the same prompt in the OpenAI chat format. Reasoning models spend
+// part of max_tokens thinking, so they get more room.
+const chatRequest = (req, schema, name) => ({
+  model: req.model,
+  max_tokens: req.max_tokens + 8000,
+  temperature: 0.2,
+  messages: [
+    { role: 'system', content: req.system },
+    { role: 'user', content: req.messages[0].content[0].text },
+  ],
+  response_format: { type: 'json_schema', json_schema: { name, schema, strict: true } },
+});
+
 return [{
   json: {
     runId: data.run_id,
     needsTriage: changes.length > 0,
     changeIds: changes.map((c) => c.change_id),
-    anthropicRequest: {
-      model: settings.triageModel,
-      max_tokens: 4000,
-      system: SYSTEM_PROMPT,
-      output_config: { format: { type: 'json_schema', schema: SCHEMA } },
-      messages: [{ role: 'user', content: [{ type: 'text', text: `Classify every item, once each, by change_id.\n\n${listing}` }] }],
-    },
+    provider: settings.llmProvider,
+    anthropicRequest,
+    ...(settings.llmProvider === 'nvidia' && { chatRequest: chatRequest(anthropicRequest, SCHEMA, 'triage') }),
   },
 }];

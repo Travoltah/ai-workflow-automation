@@ -22,11 +22,14 @@ CREATE TABLE IF NOT EXISTS reg.settings (
   updated_by        text                                                       -- NULL until someone saves the settings
 );
 INSERT INTO reg.settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
+-- Which API runs the two AI steps: Anthropic (Claude) or NVIDIA (build.nvidia.com, OpenAI-compatible, e.g. nvidia/nemotron-3-ultra-550b-a55b).
+ALTER TABLE reg.settings ADD COLUMN IF NOT EXISTS llm_provider text NOT NULL DEFAULT 'anthropic' CHECK (llm_provider IN ('anthropic', 'nvidia'));
 
 -- The workflow's Settings step. Keys match the names the workflow's Code nodes already use.
 CREATE OR REPLACE FUNCTION reg.get_settings() RETURNS jsonb LANGUAGE sql STABLE AS $$
   SELECT jsonb_build_object(
     'mode',            s.mode,
+    'llmProvider',     s.llm_provider,
     'triageModel',     s.triage_model,
     'analysisModel',   s.analysis_model,
     'maxBriefs',       s.max_briefs,

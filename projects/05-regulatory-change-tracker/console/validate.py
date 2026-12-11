@@ -12,7 +12,9 @@ import re
 
 CONTROL_ID = re.compile(r"^[A-Z0-9][A-Z0-9._-]{1,40}$")
 MARKET_CODE = re.compile(r"^[A-Z]{2}(-[A-Z0-9]{1,3})?$")          # EU, US, ZA, US-CA
-MODEL_ID = re.compile(r"^[a-z0-9][a-z0-9.\-]{2,80}$")
+MODEL_ID = re.compile(r"^[a-z0-9][a-z0-9._/:\-]{2,80}$")        # claude-haiku-5-5, nvidia/nemotron-3-ultra-550b-a55b
+# Triage and brief models suggested for each AI provider.
+PROVIDER_MODELS = {"anthropic": ("claude-haiku-5-5", "claude-opus-5-5"), "nvidia": ("nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3-ultra-550b-a55b")}
 JIRA_KEY = re.compile(r"^[A-Z][A-Z0-9_]{1,9}$")
 METHODS = ("rss", "json_api", "html_index", "html_page")
 MAX_CSV_ROWS = 500
@@ -219,6 +221,7 @@ def source_code(jurisdiction: str, regulator: str, name: str, taken: set[str]) -
 # ── settings ────────────────────────────────────────────────────────────────
 def settings(form: dict, current: dict) -> tuple[dict, list[str]]:
     s = {
+        "llm_provider": (form.get("llm_provider") or current.get("llm_provider") or "anthropic").strip(),
         "triage_model": (form.get("triage_model") or "").strip(),
         "analysis_model": (form.get("analysis_model") or "").strip(),
         "max_briefs": form.get("max_briefs") or "",
@@ -232,9 +235,16 @@ def settings(form: dict, current: dict) -> tuple[dict, list[str]]:
     slack = (form.get("slack_webhook_url") or "").strip()
     s["slack_webhook_url"] = "" if form.get("slack_clear") in ("on", "true", "1") else (slack or current.get("slack_webhook_url", ""))
     errors = []
+    if s["llm_provider"] not in PROVIDER_MODELS:
+        errors.append("AI provider: choose Anthropic or NVIDIA.")
+    else:
+        # Switching provider with the old provider's suggested models left in place: use the new provider's.
+        old = PROVIDER_MODELS.get(current.get("llm_provider") or "anthropic")
+        if s["llm_provider"] != (current.get("llm_provider") or "anthropic") and old and (s["triage_model"], s["analysis_model"]) == old:
+            s["triage_model"], s["analysis_model"] = PROVIDER_MODELS[s["llm_provider"]]
     for k, label in (("triage_model", "Triage model"), ("analysis_model", "Brief model")):
         if not MODEL_ID.match(s[k]):
-            errors.append(f"{label}: enter a model ID such as claude-haiku-5-5.")
+            errors.append(f"{label}: enter a model ID such as claude-haiku-5-5 or nvidia/nemotron-3-ultra-550b-a55b.")
     try:
         s["max_briefs"] = int(s["max_briefs"])
         if not 0 <= s["max_briefs"] <= 50:

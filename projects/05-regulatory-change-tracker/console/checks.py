@@ -13,7 +13,7 @@ import httpx
 
 import store
 
-_key_cache: dict = {}          # the API key check calls Anthropic; cache it for 10 minutes
+_key_cache: dict = {}          # the API key check calls the AI provider; cache it for 10 minutes
 
 
 def _check(key, label, status, detail, fix=None):
@@ -28,28 +28,37 @@ def http_ok(url: str, timeout: float = 4) -> tuple[bool, str]:
         return False, type(e).__name__
 
 
-def anthropic_key(api_key: str, models: list[str], ttl: int = 600) -> tuple[str, str]:
-    """Checks the key and that the chosen model IDs exist, with the free models endpoint."""
+PROVIDERS = {   # label, .env variable, models endpoint, host
+    "anthropic": ("Anthropic", "ANTHROPIC_API_KEY", "https://api.anthropic.com/v1/models", "api.anthropic.com"),
+    "nvidia": ("NVIDIA", "NVIDIA_API_KEY", "https://integrate.api.nvidia.com/v1/models", "integrate.api.nvidia.com"),
+}
+
+
+def ai_key(provider: str, api_key: str, models: list[str], ttl: int = 600) -> tuple[str, str]:
+    """Checks the provider's key and that the chosen model IDs exist, with its free models endpoint."""
+    name, var, url, host = PROVIDERS[provider]
     if not api_key:
-        return "fail", "ANTHROPIC_API_KEY is empty in .env. Add your key, then run: docker compose up -d"
-    cache_key = (api_key[-6:], tuple(models))
+        return "fail", f"{var} is empty in .env. Add your key, then run: docker compose up -d"
+    cache_key = (provider, api_key[-6:], tuple(models))
     hit = _key_cache.get(cache_key)
     if hit and time.time() - hit[0] < ttl:
         return hit[1]
     try:
-        r = httpx.get("https://api.anthropic.com/v1/models", params={"limit": 1000}, timeout=8,
-                      headers={"x-api-key": api_key, "anthropic-version": "2023-06-01"})
+        if provider == "anthropic":
+            r = httpx.get(url, params={"limit": 1000}, timeout=8, headers={"x-api-key": api_key, "anthropic-version": "2023-06-01"})
+        else:
+            r = httpx.get(url, timeout=8, headers={"Authorization": f"Bearer {api_key}"})
         if r.status_code in (401, 403):
-            result = ("fail", "Anthropic rejected the API key. Check ANTHROPIC_API_KEY in .env, then run: docker compose up -d")
+            result = ("fail", f"{name} rejected the API key. Check {var} in .env, then run: docker compose up -d")
         elif r.status_code >= 400:
-            result = ("warn", f"Could not check the key: Anthropic answered HTTP {r.status_code}.")
+            result = ("warn", f"Could not check the key: {name} answered HTTP {r.status_code}.")
         else:
             available = {m["id"] for m in r.json().get("data", [])}
             missing = [m for m in models if m not in available]
             result = (("fail", f"The key works, but these model IDs don't exist for it: {', '.join(missing)}. Fix them in Settings.")
-                      if missing else ("ok", f"Key accepted; {', '.join(models)} available."))
+                      if missing else ("ok", f"Key accepted; {', '.join(dict.fromkeys(models))} available."))
     except Exception as e:
-        result = ("warn", f"Could not reach api.anthropic.com ({type(e).__name__}). Runs need internet access.")
+        result = ("warn", f"Could not reach {host} ({type(e).__name__}). Runs need internet access.")
     _key_cache[cache_key] = (time.time(), result)
     return result
 
@@ -86,8 +95,10 @@ def run_all(conn, cfg) -> list[dict]:
     except Exception as e:
         out.append(_check("workflow", "Workflow", "warn", f"Could not read n8n's database ({type(e).__name__})."))
 
-    status, detail = anthropic_key(cfg.anthropic_api_key, [settings["triage_model"], settings["analysis_model"]])
-    out.append(_check("ai_key", "Claude API key", status, detail, "/settings" if "model" in detail else None))
+    provider = settings.get("llm_provider") or "anthropic"
+    key = cfg.nvidia_api_key if provider == "nvidia" else cfg.anthropic_api_key
+    status, detail = ai_key(provider, key, [settings["triage_model"], settings["analysis_model"]])
+    out.append(_check("ai_key", f"{PROVIDERS[provider][0]} API key", status, detail, "/settings" if "model" in detail else None))
 
     profile = store.get_profile(conn)
     if profile is None:

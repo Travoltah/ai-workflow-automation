@@ -25,6 +25,13 @@ const credentials = [
     data: { apiKey: env('ANTHROPIC_API_KEY') },
   },
   {
+    id: 'regTrackerNvidia1',
+    name: 'Reg Tracker NVIDIA',
+    type: 'httpHeaderAuth',
+    // Used when Settings > AI provider is NVIDIA (build.nvidia.com). Empty is allowed, as for the Anthropic key.
+    data: { name: 'Authorization', value: `Bearer ${env('NVIDIA_API_KEY')}` },
+  },
+  {
     id: 'regTrackerJira001',
     name: 'Reg Tracker Jira',
     type: 'jiraSoftwareCloudApi',

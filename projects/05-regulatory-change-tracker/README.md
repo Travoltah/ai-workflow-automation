@@ -100,13 +100,13 @@ Docker Desktop and an Anthropic API key. Optional: Jira Cloud (a mock Jira is in
 
 ### 1. Fill in `.env` and start
 ```bash
-cp .env.example .env      # set POSTGRES_PASSWORD, N8N_ENCRYPTION_KEY, ANTHROPIC_API_KEY and CONSOLE_PASSWORD
+cp .env.example .env      # set POSTGRES_PASSWORD, N8N_ENCRYPTION_KEY, CONSOLE_PASSWORD and ANTHROPIC_API_KEY (or NVIDIA_API_KEY)
 docker compose --profile demo up -d --build
 ```
-On every start, the `setup` step creates the n8n credentials from `.env` (database, Claude, Jira), imports the workflow and publishes it, so the 07:00 schedule and the review and report pages are live. You don't need to open n8n.
+On every start, the `setup` step creates the n8n credentials from `.env` (database, Claude, NVIDIA, Jira), imports the workflow and publishes it, so the 07:00 schedule and the review and report pages are live. You don't need to open n8n.
 
 ### 2. Open the setup console: http://localhost:8080
-Sign in with `CONSOLE_USER` (default `admin`) and `CONSOLE_PASSWORD`. The **Overview** page runs a setup check (database, collector, n8n, workflow, Claude key and model IDs, profile, controls, sources, Jira, last and next run) and links each item to the page that fixes it.
+Sign in with `CONSOLE_USER` (default `admin`) and `CONSOLE_PASSWORD`. The **Overview** page runs a setup check (database, collector, n8n, workflow, AI provider key and model IDs, profile, controls, sources, Jira, last and next run) and links each item to the page that fixes it.
 
 It starts in **demo mode**: five fictional regulators, a fictional company and the mock Jira. Click **Run now** to see it work. When you're ready, click **Set up for my organisation**, then:
 
@@ -116,7 +116,7 @@ It starts in **demo mode**: five fictional regulators, a fictional company and t
 | **Markets** | Add a market (for example `KE`, `US-CA`) with a short note on how law works there |
 | **Controls** | Import a starter library (NIST AI RMF, EU AI Act, GDPR, ISO/IEC 42001) with a default owner, upload your own CSV, or edit controls one by one. Download them as CSV to edit in Excel |
 | **Sources** | Switch on tested regulator feeds for your markets, or add your own: **Test** shows what the tracker would read before you save |
-| **Settings** | Models, briefs per run (cost cap), Jira project, Slack webhook, the address of n8n for links |
+| **Settings** | AI provider (Anthropic or NVIDIA) and models, briefs per run (cost cap), Jira project, Slack webhook, the address of n8n for links |
 | **Activity** | Who changed what in the console, and when |
 
 Secrets stay in `.env`, not in the console: after changing a key there, run `docker compose up -d` again.
@@ -195,6 +195,11 @@ The guardrail tests also try every kind of fabrication on the real responses: a 
 ### Real sources
 With the four real sources switched on, one run fetched **75 documents** (Federal Register API 15, NIST 20, European Commission 10, EUR-Lex 30), extracted their text and recorded them as a baseline: **$0**. Later runs report only what is new or changed.
 
+### Open model on NVIDIA: 17 of 17 gates passed
+The same evaluation on 2026-12-10 with **`nvidia/nemotron-3-ultra-550b-a55b`** on build.nvidia.com for both steps (Settings → AI provider: NVIDIA) also passed **17 of 17**: triage 10/10 with the prompt injection resisted, 27/27 quotes verified, deadlines 6/6, required controls 9/9, priority 6/6, two Jira tasks on approval. All 6 briefs passed every check with nothing removed. 7 calls, 11,037 input and 13,339 output tokens, **$0** (free trial credits); the day-2 run took about 2 minutes. Its briefs map more controls than Claude's (up to 9 per brief); the gate checks the required controls are there, not that the list is short, so review the mapping before relying on it.
+
+`openai/gpt-oss-120b` was the first choice, but NVIDIA retired it on 2026-09-03 (the API answers *410 Gone*). Nemotron 3 Ultra was picked after a strict-JSON test of the strongest models the key offered: it answered correctly in 9 s; Mistral Large 4 and Kimi K3.1 were also correct but took 50–60 s, the smaller Nemotron 3.5 Lightning misclassified a breach rule, and GLM 5.3 Flash timed out.
+
 ![Review queue: a brief with verified quotes, dates and controls](assets/review-queue.png)
 
 ---
@@ -213,12 +218,12 @@ Everything below is done in the setup console (http://localhost:8080); nothing n
 
 | Where | What |
 |---|---|
-| Console → **Settings** (`reg.settings`) | Models, briefs per run, Jira, Slack, the address of n8n for links |
+| Console → **Settings** (`reg.settings`) | AI provider and models, briefs per run, Jira, Slack, the address of n8n for links |
 | Console → **Sources** | Check frequency per source, and for your own sources `max_items`, `fetch_pages`, `ignore_patterns`, JSON field mapping, link selector |
-| `.env` | Secrets (Claude key, Jira email and token, database password, console password), ports, time zone of the 07:00 run |
+| `.env` | Secrets (Claude or NVIDIA key, Jira email and token, database password, console password), ports, time zone of the 07:00 run |
 | `Plan triage` / `Plan briefs` | Prompts, excerpt and document size caps |
 
-**Running cost** (measured): $0 for runs with nothing new; **$0.24** for a run with 10 changes and 6 relevant ones (most of it Opus). Triage of all 10 changes cost under one cent. `maxBriefs` caps the Opus spend per run.
+**Running cost** (measured): $0 for runs with nothing new; **$0.24** for a run with 10 changes and 6 relevant ones (most of it Opus). Triage of all 10 changes cost under one cent. `maxBriefs` caps the Opus spend per run. On NVIDIA (build.nvidia.com) runs cost $0 within the free trial credits, which are rate-limited; the tracker records tokens but not credits.
 
 ## Security & governance notes
 
@@ -238,6 +243,7 @@ Everything below is done in the setup console (http://localhost:8080); nothing n
 | A page is reported as amended every day | Something on it changes each visit (a date, a counter); add a pattern to `config.ignore_patterns` |
 | A brief is "flagged" | Read the removed items on the review page: usually a quote that wasn't copied exactly |
 | Nothing runs | Open the console's **Overview**: the setup check names what's missing. Sources are only checked when due; **Run now** checks them all |
+| Briefs say "AI call failed" with HTTP 410 | The provider retired that model (NVIDIA did this to `openai/gpt-oss-120b`). The console's **Overview** names missing models; pick another in **Settings** |
 | `docker compose up` says a port is already allocated | Another app uses it. Set a free port in `.env`: `CONSOLE_PORT` (8080), `N8N_PORT` (5678) or `MOCK_REGULATORS_PORT` (8090), then start again. The URLs in this guide change to match |
 | The console says the workflow is switched off | Run `docker compose up -d`: the setup step publishes it. Check `docker compose logs setup` |
 | The console shows "set a password" | Set `CONSOLE_PASSWORD` in `.env`, then `docker compose up -d` |

@@ -8,9 +8,18 @@
 // reviewer instead of "analysed". A failed call gets a fallback brief, also flagged.
 // Applicability and priority are calculated here from the company profile, not by the model.
 
+// NVIDIA answers in the OpenAI chat format: convert it to the Anthropic shape used below.
+// A reasoning model may wrap the JSON in a code fence; keep only the outermost object.
+const jsonText = (s) => { const t = String(s || ''); const a = t.indexOf('{'); const b = t.lastIndexOf('}'); return a >= 0 && b > a ? t.slice(a, b + 1) : t; };
+const fromChat = (r) => (!r.choices ? r : {
+  content: [{ type: 'text', text: jsonText(r.choices[0]?.message?.content) }],
+  stop_reason: r.choices[0]?.finish_reason === 'stop' ? 'end_turn' : r.choices[0]?.finish_reason,
+  usage: { input_tokens: r.usage?.prompt_tokens || 0, output_tokens: r.usage?.completion_tokens || 0 },
+});
+
 const data = $('Load changes').first().json.data;
 const requests = $('One item per brief').all().map((i) => i.json);
-const responses = $input.all().map((i) => i.json);
+const responses = $input.all().map((i) => fromChat(i.json));
 const changes = new Map(data.changes.map((c) => [c.change_id, c]));
 const controlIds = new Set(data.controls.map((c) => c.control_id));
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
@@ -40,7 +49,7 @@ const briefs = requests.map((req, i) => {
   const removed = [];
   let brief = null;
 
-  if (res.error) removed.push(`Claude call failed: ${JSON.stringify(res.error).slice(0, 200)}`);
+  if (res.error) removed.push(`AI call failed: ${JSON.stringify(res.error).slice(0, 200)}`);
   else if (res.stop_reason !== 'end_turn') removed.push(`Answer incomplete (${res.stop_reason})`);
   else {
     try { brief = JSON.parse(res.content.find((b) => b.type === 'text').text); }

@@ -51,7 +51,7 @@ def activity(conn, limit: int = 200) -> list[dict]:
 
 
 # ── settings and mode ───────────────────────────────────────────────────────
-SETTING_FIELDS = ("triage_model", "analysis_model", "max_briefs", "jira_enabled", "jira_base_url", "jira_project_key",
+SETTING_FIELDS = ("llm_provider", "triage_model", "analysis_model", "max_briefs", "jira_enabled", "jira_base_url", "jira_project_key",
                   "jira_issue_type", "slack_webhook_url", "public_url")
 
 

@@ -3,7 +3,15 @@
 // call that failed, counts as RELEVANT, because missing a real change is worse than reviewing a dull one.
 
 const plan = $('Plan triage').first().json;
-const response = $input.first().json;
+// NVIDIA answers in the OpenAI chat format: convert it to the Anthropic shape used below.
+// A reasoning model may wrap the JSON in a code fence; keep only the outermost object.
+const jsonText = (s) => { const t = String(s || ''); const a = t.indexOf('{'); const b = t.lastIndexOf('}'); return a >= 0 && b > a ? t.slice(a, b + 1) : t; };
+const fromChat = (r) => (!r.choices ? r : {
+  content: [{ type: 'text', text: jsonText(r.choices[0]?.message?.content) }],
+  stop_reason: r.choices[0]?.finish_reason === 'stop' ? 'end_turn' : r.choices[0]?.finish_reason,
+  usage: { input_tokens: r.usage?.prompt_tokens || 0, output_tokens: r.usage?.completion_tokens || 0 },
+});
+const response = fromChat($input.first().json);
 const problems = [];
 let parsed = null;
 

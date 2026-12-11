@@ -2,11 +2,17 @@
 {% block title %}Settings{% endblock %}
 {% block content %}
 <h1>Settings</h1>
-<p class="lead">These apply from the next run. Secrets (the Claude API key, Jira email and token, database password) stay in
+<p class="lead">These apply from the next run. Secrets (the Claude or NVIDIA API key, Jira email and token, database password) stay in
    <code>.env</code>, not here: change them there, then run <code>docker compose up -d</code>.</p>
 <form method="post" action="/settings" class="card form">
   <fieldset>
     <legend>AI models</legend>
+    <label for="llm_provider">AI provider <span class="hint">its key goes in <code>.env</code></span></label>
+    <select id="llm_provider" name="llm_provider">
+      <option value="anthropic" {% if form.llm_provider == "anthropic" %}selected{% endif %}>Anthropic: Claude (ANTHROPIC_API_KEY)</option>
+      <option value="nvidia" {% if form.llm_provider == "nvidia" %}selected{% endif %}>NVIDIA build.nvidia.com: e.g. Nemotron 3 Ultra (NVIDIA_API_KEY)</option>
+    </select>
+    <p class="hint">Switching provider with the suggested models in place swaps them too (Claude Haiku + Opus, or Nemotron 3 Ultra for both).</p>
     <label for="triage_model">Triage model <span class="hint">screens every change in one cheap call</span></label>
     <input id="triage_model" name="triage_model" value="{{ form.triage_model }}" required>
     <label for="analysis_model">Brief model <span class="hint">writes one brief per relevant change</span></label>

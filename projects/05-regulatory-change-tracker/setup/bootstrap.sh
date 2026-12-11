@@ -1,6 +1,6 @@
 #!/bin/sh
 # Runs once on every `docker compose up`, before n8n starts:
-#   1. creates or updates the n8n credentials from .env (database, Anthropic, Jira)
+#   1. creates or updates the n8n credentials from .env (database, Anthropic, NVIDIA, Jira)
 #   2. imports the workflow and publishes it, so the schedule and the webhooks are live
 # Set WORKFLOW_AUTO_IMPORT=false in .env to keep changes you made to the workflow in the n8n editor.
 set -eu

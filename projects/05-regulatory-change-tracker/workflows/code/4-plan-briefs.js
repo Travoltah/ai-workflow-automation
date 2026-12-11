@@ -1,5 +1,5 @@
 // NODE: "Plan briefs"  (Code node, mode: Run Once for All Items)
-// One Claude Opus request per RELEVANT change: a structured brief with dates, obligations and the
+// One request (Claude Opus, or the model chosen in Settings) per RELEVANT change: a structured brief with dates, obligations and the
 // affected controls, each backed by a verbatim quote. Capped at maxBriefs per run (cost guard);
 // in-market changes first. Anything over the cap stays "relevant" and is picked up by the next run.
 
@@ -53,8 +53,22 @@ const SCHEMA = {
 
 const library = data.controls.map((c) => `${c.control_id}: ${c.name}. ${c.description}`).join('\n');
 
+// NVIDIA (build.nvidia.com) takes the same prompt in the OpenAI chat format. Reasoning models spend
+// part of max_tokens thinking, so they get more room.
+const chatRequest = (req, schema, name) => ({
+  model: req.model,
+  max_tokens: req.max_tokens + 8000,
+  temperature: 0.2,
+  messages: [
+    { role: 'system', content: req.system },
+    { role: 'user', content: req.messages[0].content[0].text },
+  ],
+  response_format: { type: 'json_schema', json_schema: { name, schema, strict: true } },
+});
+
 const requests = planned.map((c) => ({
   change_id: c.change_id,
+  provider: settings.llmProvider,
   anthropicRequest: {
     model: settings.analysisModel,
     max_tokens: 12000,
@@ -71,6 +85,6 @@ const requests = planned.map((c) => ({
       '', '<control_library>', library, '</control_library>',
     ].join('\n') }] }],
   },
-}));
+})).map((r) => (settings.llmProvider === 'nvidia' ? { ...r, chatRequest: chatRequest(r.anthropicRequest, SCHEMA, 'brief') } : r));
 
 return [{ json: { hasBriefs: requests.length > 0, requests, deferred: relevant.slice(settings.maxBriefs).map((c) => c.change_id) } }];
