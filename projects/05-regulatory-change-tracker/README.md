@@ -238,6 +238,7 @@ Everything below is done in the setup console (http://localhost:8080); nothing n
 | A page is reported as amended every day | Something on it changes each visit (a date, a counter); add a pattern to `config.ignore_patterns` |
 | A brief is "flagged" | Read the removed items on the review page: usually a quote that wasn't copied exactly |
 | Nothing runs | Open the console's **Overview**: the setup check names what's missing. Sources are only checked when due; **Run now** checks them all |
+| `docker compose up` says a port is already allocated | Another app uses it. Set a free port in `.env`: `CONSOLE_PORT` (8080), `N8N_PORT` (5678) or `MOCK_REGULATORS_PORT` (8090), then start again. The URLs in this guide change to match |
 | The console says the workflow is switched off | Run `docker compose up -d`: the setup step publishes it. Check `docker compose logs setup` |
 | The console shows "set a password" | Set `CONSOLE_PASSWORD` in `.env`, then `docker compose up -d` |
 

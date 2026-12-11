@@ -117,7 +117,7 @@ services:
     volumes:
       - ./mock-regulators:/app:ro
     ports:
-      - "8090:8090"                 # switch scenario: http://localhost:8090/_scenario?name=day2
+      - "${MOCK_REGULATORS_PORT:-8090}:8090"   # switch scenario: http://localhost:8090/_scenario?name=day2
 
   mock-jira:
     profiles: ["demo"]
