@@ -7,5 +7,7 @@ return [{ json: {
   decision: String(body.decision || '').toLowerCase(),
   reviewer: String(body.reviewer || '').slice(0, 100),
   note: String(body.note || '').slice(0, 1000),
+  // "Was this brief useful?" (optional): yes | partly | no
+  useful: ['yes', 'partly', 'no'].includes(String(body.useful || '').toLowerCase()) ? String(body.useful).toLowerCase() : '',
   fromForm,
 } }];

@@ -1,6 +1,7 @@
 // NODE: "Build review page"  (Code node, mode: Run Once for All Items)
 // The human step: every brief waiting for a decision, with its verified quotes, dates, controls and
 // any problems the check found. Approve creates one task per affected control; Dismiss creates none.
+// "Was this brief useful?" is optional and saved with the decision, to measure the briefs over time.
 const queue = $input.first().json.queue || [];
 const decideUrl = $('Settings').first().json.decideUrl;
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -22,6 +23,10 @@ const cards = queue.map((c) => {
   <form method="post" action="${esc(decideUrl)}">
     <input type="hidden" name="change_id" value="${c.change_id}">
     <input name="reviewer" placeholder="Your name" required> <input name="note" placeholder="Note (optional)" size="40">
+    <span class="useful" role="radiogroup" aria-label="Was this brief useful?">Was this brief useful?
+      <label><input type="radio" name="useful" value="yes"> Yes</label>
+      <label><input type="radio" name="useful" value="partly"> Partly</label>
+      <label><input type="radio" name="useful" value="no"> No</label></span>
     <button name="decision" value="approve" class="approve">Approve: create ${b.affected_controls?.length || 0} task(s)</button>
     <button name="decision" value="dismiss" class="dismiss">Dismiss</button>
   </form>
@@ -38,6 +43,7 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewp
   .badge{font-size:12px;padding:2px 9px;border-radius:999px;background:#eef2ff;color:#3730a3}
   .badge.bad{background:#fee2e2;color:#991b1b} .badge.warn{background:#ffedd5;color:#9a3412} .badge.good{background:#dcfce7;color:#166534}
   .warnline{color:#9a3412;font-size:13px} form{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px} input{padding:6px 8px;border:1px solid #d1d5db;border-radius:6px}
+  .useful{display:inline-flex;gap:10px;align-items:center;font-size:13px;color:#374151;flex-basis:100%} .useful input{margin:0 3px 0 0}
   button{padding:7px 12px;border-radius:6px;border:0;cursor:pointer;font-weight:600} .approve{background:#16a34a;color:#fff} .dismiss{background:#e5e7eb}
 </style></head><body><main>
 <h1>Regulatory changes waiting for review</h1>

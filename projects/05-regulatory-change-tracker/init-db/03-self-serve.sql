@@ -89,3 +89,19 @@ INSERT INTO reg.sources (code, jurisdiction, regulator, name, method, url, confi
  'https://www.inforegulator.org.za/feed/', '{"fetch_pages": false, "max_items": 20}', ARRAY['data protection'], false, false, 24)
 ON CONFLICT (code) DO UPDATE SET jurisdiction = EXCLUDED.jurisdiction, regulator = EXCLUDED.regulator, name = EXCLUDED.name, method = EXCLUDED.method,
   url = EXCLUDED.url, config = EXCLUDED.config, topics = EXCLUDED.topics, is_mock = EXCLUDED.is_mock;
+
+-- ───────────────────────────── feedback on briefs ─────────────────────────────
+-- "Was this brief useful?" on the review form, saved with the decision. Stays in this database.
+ALTER TABLE reg.changes ADD COLUMN IF NOT EXISTS brief_useful text CHECK (brief_useful IN ('yes', 'partly', 'no'));
+
+-- The decision plus the optional rating; the 4-argument reg.decide does the work.
+CREATE OR REPLACE FUNCTION reg.decide(p_change int, p_decision text, p_reviewer text, p_note text, p_useful text)
+RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE r jsonb;
+BEGIN
+  r := reg.decide(p_change, p_decision, p_reviewer, p_note);
+  IF (r->>'ok')::boolean AND p_useful IN ('yes', 'partly', 'no') THEN
+    UPDATE reg.changes SET brief_useful = p_useful WHERE change_id = p_change;
+  END IF;
+  RETURN r;
+END $$;

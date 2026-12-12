@@ -1,0 +1,44 @@
+# Public read-only demo (roadmap phase 2). Use on a dedicated server with the fictional demo data only,
+# never on an install with your organisation's data: the console opens without a password in this mode.
+#
+#   docker compose --profile demo -f docker-compose.yml -f docker-compose.public-demo.yml up -d --build
+#   ./scripts/seed-public-demo.sh          # fills it with a day of fictional changes and briefs
+#
+# See docs/public-demo.md.
+
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports:
+      - "${DEMO_HTTP_PORT:-80}:80"
+      - "${DEMO_HTTPS_PORT:-443}:443"
+    environment:
+      DEMO_SITE: "${DEMO_SITE:?Set DEMO_SITE in .env (your demo domain, or :80 for a local test)}"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [console, n8n]
+
+  console:
+    environment:
+      CONSOLE_READ_ONLY: "true"
+    ports: !override
+      - "127.0.0.1:${CONSOLE_PORT:-8080}:8080"   # only Caddy and this server reach it
+
+  n8n:
+    environment:
+      WEBHOOK_URL: ${DEMO_PUBLIC_URL:-http://localhost:5678}/
+    ports: !override
+      - "127.0.0.1:${N8N_PORT:-5678}:5678"       # the editor stays on the server; reach it with an SSH tunnel
+
+  mock-regulators:
+    ports: !override
+      - "127.0.0.1:${MOCK_REGULATORS_PORT:-8090}:8090"
+
+  mock-jira:
+    ports: !override
+      - "127.0.0.1:${MOCK_JIRA_PORT:-8089}:8089"
+
+volumes:
+  caddy_data:

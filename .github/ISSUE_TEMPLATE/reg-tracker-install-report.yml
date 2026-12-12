@@ -1,0 +1,49 @@
+name: "Regulatory change tracker: install report"
+description: Tell us whether the tracker installed and ran for you, and what was hard. About 2 minutes.
+title: "[reg-tracker] Install report"
+labels: ["reg-tracker", "install-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for trying the regulatory change tracker. This report shows whether someone who has never spoken to the author can install it and get a result.
+        Please don't paste keys, passwords or anything confidential about your organisation.
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: How far did you get?
+      options:
+        - Installed and saw a brief in the review queue
+        - Installed and ran it, but saw no brief
+        - Installed, but a run failed
+        - Could not install it
+    validations:
+      required: true
+  - type: dropdown
+    id: minutes
+    attributes:
+      label: Roughly how long did it take from download to the first run?
+      options: ["Under 10 minutes", "10–30 minutes", "30–60 minutes", "Over an hour", "Didn't get there"]
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Your setup
+      description: Filled in by the console's Feedback page when you start from there. Add your OS and Docker version if you like.
+      placeholder: "Tracker 0.2.0, AI provider anthropic, Windows 11, Docker Desktop 4.x"
+  - type: dropdown
+    id: role
+    attributes:
+      label: Which best describes you? (optional)
+      options: ["Compliance or legal", "Risk or audit", "AI governance", "Data protection / privacy", "Engineering", "Consultant", "Student or researcher", "Other"]
+  - type: textarea
+    id: hard
+    attributes:
+      label: What was hard, confusing or broken?
+      description: Error messages and the step you were on help most.
+  - type: textarea
+    id: wish
+    attributes:
+      label: What would make it useful for your organisation?
+      description: Markets, regulators, integrations (Confluence, SharePoint, ServiceNow…), anything.

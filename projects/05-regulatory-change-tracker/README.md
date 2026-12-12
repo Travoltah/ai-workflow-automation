@@ -9,8 +9,11 @@ The design rule: **code finds what changed and checks the AI; the AI reads and i
 | **Category** | AI Workflow Automation · Regulatory compliance · AI & data governance |
 | **Stack** | n8n 2.47 · Python collector service (FastAPI, httpx, feedparser, BeautifulSoup) · PostgreSQL 17 · Claude Haiku 5.5 (triage) + Claude Opus 5.5 (briefs), structured outputs · Jira Cloud REST API · Docker Compose |
 | **Status** | Tested end to end on 2026-11-16 against mock regulators in 5 markets: **17 of 17 quality gates passed**, 10 of 10 planted changes detected and correctly triaged, 27 of 27 quotes verified, **$0.24** for the run with changes. The collector also baselined 75 documents from 4 real feeds (Federal Register, NIST, European Commission, EUR-Lex) for $0 |
+| **Try it** | **[QUICKSTART.md](QUICKSTART.md)**: from download to your first reviewed brief in about 10 minutes, on built-in demo data |
 | **Set it up yourself** | `docker compose up`, then a **setup console** in the browser: company profile, markets, starter control libraries (NIST AI RMF, EU AI Act, GDPR, ISO/IEC 42001), a catalogue of tested regulator feeds, settings and a setup check. No SQL, no workflow editing |
 | **Build it yourself** | [BUILD-GUIDE.md](BUILD-GUIDE.md) |
+| **Licence** | MIT (see [Licence](#licence)) |
+| **Feedback** | The console's **Feedback** page, or an [install report](https://github.com/Travoltah/ai-workflow-automation/issues/new?template=reg-tracker-install-report.yml): did it work for you? |
 
 ![Report: deadlines across markets, what changed, triage and status](assets/report.png)
 
@@ -78,15 +81,18 @@ A 20-control library across AI governance, privacy, security, credit and complia
 ## What's in this folder
 ```
 05-regulatory-change-tracker/
-├── README.md · BUILD-GUIDE.md · docker-compose.yml · .env.example
+├── README.md · QUICKSTART.md · BUILD-GUIDE.md · docker-compose.yml · .env.example
+├── docker-compose.public-demo.yml   the public read-only demo (Caddy, read-only console)
+├── deploy/             Caddyfile for the public demo
+├── docs/               public-demo.md · video-script.md · n8n-template.md
 ├── init-db/            00 database (UTC) · 01 schema and functions · 02 markets, controls, profile, sources
 │                       03 settings, configuration log, source catalogue (also applied on every start, to upgrade)
 ├── setup/              bootstrap.sh + make-credentials.js: credentials from .env, import and publish the workflow
-├── console/            the setup console: app.py, validate.py, store.py, checks.py, templates/, libraries/, tests/
+├── console/            the setup console: app.py, validate.py, store.py, checks.py, feedback.py, templates/, libraries/, tests/
 ├── service/            the collector: app.py, collector.py, tests/, Dockerfile
 ├── mock-regulators/    server.py: five fictional regulators, day1 / day2
 ├── workflows/          01-regulatory-change-tracker.json + code/ (every Code node as a .js file)
-├── scripts/            mock_jira.py
+├── scripts/            mock_jira.py · seed-public-demo.sh
 ├── evaluation/         evaluate.py · golden.json · test-verify-briefs.js · fixture-live-run-2.json · reset.sql
 └── assets/             screenshots
 ```
@@ -228,11 +234,23 @@ Everything below is done in the setup console (http://localhost:8080); nothing n
 ## Security & governance notes
 
 - **Not legal advice.** Briefs are triage for a qualified reviewer; nothing creates a task without a person's approval.
-- **Data sent to Anthropic:** public regulatory text, your company profile and your control library. No personal or customer data.
+- **Data sent to the AI provider** (Anthropic or NVIDIA): public regulatory text, your company profile and your control library. No personal or customer data.
+- **Nothing is sent to the author.** The usage report on the Feedback page holds counts and settings only, and leaves only if someone clicks the link and submits the GitHub issue themselves.
 - **Audit trail:** every document version, change, triage, brief, verification result, review decision (who, when, note) and task is stored, and every change made in the setup console (who, when, what) is logged in `reg.config_changes`.
-- **Setup console:** password-protected (`CONSOLE_PASSWORD`; it refuses to run with none or `change-me`), refuses forms sent from other sites, and listens on this computer only (`127.0.0.1`). To reach it from other machines, put it behind HTTPS (a reverse proxy) rather than publishing the port. Secrets stay in `.env`; the Slack webhook is never shown again once saved, and is masked in the log.
+- **Setup console:** password-protected (`CONSOLE_PASSWORD`; it refuses to run with none or `change-me`), refuses forms sent from other sites, and listens on this computer only (`127.0.0.1`). To reach it from other machines, put it behind HTTPS (a reverse proxy) rather than publishing the port. Secrets stay in `.env`; the Slack webhook is never shown again once saved, and is masked in the log. **Read-only mode** (`CONSOLE_READ_ONLY=true`) drops the password so the public demo can be browsed: use it only on a demo server with fictional data.
 - **Respectful fetching:** prefer official feeds and APIs; the collector identifies itself, checks each source at most once per `check_every_hours`, and caps items per run. Check each site's terms before adding it.
 - **Prompt injection:** publications are passed as data, the prompts tell Claude to ignore instructions inside them, outputs are fixed JSON schemas, and code checks the results.
+
+## Licence
+
+The tracker's own code, workflow, prompts, control libraries and documentation are under the **MIT licence** (see the repository's [LICENSE](../../LICENSE)). Use it, change it and run it in your organisation; keep the copyright notice.
+
+Third-party parts keep their own terms:
+- **n8n** runs the workflow and is under the [Sustainable Use License](https://docs.n8n.io/sustainable-use-license/), which is not an OSI open-source licence. Running n8n for your own organisation's workflows is generally within it. Offering n8n itself to others as a service may not be: check the licence for your situation.
+- The **starter control libraries** are short, original summaries written to help map changes. They are not the text of NIST AI RMF, the EU AI Act, GDPR or ISO/IEC 42001. ISO/IEC 42001 is copyrighted by ISO; buy the standard for its actual requirements.
+- Docker images (PostgreSQL, Python, Caddy, n8n) and Python packages keep their own licences.
+
+Briefs are AI-drafted and code-checked. They are not legal advice.
 
 ## Troubleshooting
 
@@ -244,7 +262,7 @@ Everything below is done in the setup console (http://localhost:8080); nothing n
 | A brief is "flagged" | Read the removed items on the review page: usually a quote that wasn't copied exactly |
 | Nothing runs | Open the console's **Overview**: the setup check names what's missing. Sources are only checked when due; **Run now** checks them all |
 | Briefs say "AI call failed" with HTTP 410 | The provider retired that model (NVIDIA did this to `openai/gpt-oss-120b`). The console's **Overview** names missing models; pick another in **Settings** |
-| `docker compose up` says a port is already allocated | Another app uses it. Set a free port in `.env`: `CONSOLE_PORT` (8080), `N8N_PORT` (5678) or `MOCK_REGULATORS_PORT` (8090), then start again. The URLs in this guide change to match |
+| `docker compose up` says a port is already allocated | Another app uses it. Set a free port in `.env`: `CONSOLE_PORT` (8080), `N8N_PORT` (5678), `MOCK_REGULATORS_PORT` (8090) or `MOCK_JIRA_PORT` (8089), then start again. The URLs in this guide change to match |
 | The console says the workflow is switched off | Run `docker compose up -d`: the setup step publishes it. Check `docker compose logs setup` |
 | The console shows "set a password" | Set `CONSOLE_PASSWORD` in `.env`, then `docker compose up -d` |
 
@@ -276,12 +294,27 @@ The organisation's control library, profile and settings stay in its own databas
 
 **Tested on 2026-12-10**, on a fresh install: `docker compose up` created the credentials and published the workflow; the console switched to an organisation's own setup (profile, GDPR and EU AI Act libraries, a CSV upload, four real feeds switched on, a source added after **Test**, settings); **Run now** baselined 10 demo sources and then 4 real regulator feeds for $0; a second `docker compose up` kept every setting. With a deliberately invalid key, the Claude steps reached Anthropic and were rejected, and the console flagged the key. Still to confirm: a full run with changes on a real key since settings moved to the database, and a first install by someone other than the author (phase 2).
 
-### Phase 2: open-source release
+### Phase 2: open-source release (built; publishing steps are next)
 
-- A clear licence, a 10-minute quickstart and a short video
-- A hosted, read-only demo with the fictional Contoso Pay data, so people can try it before installing
-- Listing in the n8n template gallery
-- Feedback inside the tool: "Was this brief useful?" on every review, plus an **opt-in** anonymous usage report (off by default)
+| Deliverable | Status |
+|---|---|
+| **Licence** | MIT, with the third-party terms set out under [Licence](#licence) (n8n's Sustainable Use License, and the frameworks the starter libraries summarise) |
+| **10-minute quickstart** | [QUICKSTART.md](QUICKSTART.md): from download to a reviewed brief on the demo data, with Anthropic or NVIDIA's free tier |
+| **Short video** | Script and shot list ready in [docs/video-script.md](docs/video-script.md) (3 minutes, nine scenes); still to record |
+| **Hosted read-only demo** | Built and tested locally: `docker-compose.public-demo.yml` puts Caddy (HTTPS, only `GET` to the console and the review and report pages) in front of a console in read-only mode, and [`scripts/seed-public-demo.sh`](scripts/seed-public-demo.sh) fills it with a day of fictional briefs. Guide: [docs/public-demo.md](docs/public-demo.md). Still to deploy to a server and domain |
+| **n8n template gallery** | Listing text and checklist in [docs/n8n-template.md](docs/n8n-template.md); still to submit through the n8n Creator Hub |
+| **Feedback inside the tool** | Built. **"Was this brief useful?"** (yes, partly, no) on every review, saved with the decision. A console **Feedback** page shows the share rated useful, the briefs the check flagged, and recent ratings. An **anonymous usage report** (counts and settings only) is shown in full and sent only if someone clicks the link: it opens a pre-filled GitHub issue they can edit first. The tracker never sends anything by itself. GitHub issue forms are set up for install reports, usage reports and problems |
+
+**Tested on 2026-12-10:**
+- Console tests: 24 of 24, including 4 that check the usage report never holds names, titles or notes, and that the issue links carry it intact.
+- Brief guardrail tests: 14 of 14.
+- Full evaluation on NVIDIA Nemotron 3 Ultra: 17 of 17.
+- The public demo locally behind Caddy: console pages, the review queue and the report answered 200. Every `POST`, including decisions and runs, got 403. The n8n editor, REST API and other webhooks got 404.
+- The seed script filled the demo with 5 briefs waiting and 1 approved, and the approval's "useful" rating showed on the Feedback page.
+
+Seeding also found a problem. Nemotron once spent the whole 12,000-token allowance reasoning during screening and never answered, so the fail-safe sent all 10 changes to the brief step, the 4 noise items included. Screening now runs with the model's thinking switched off, and the evaluation still scored triage 10 of 10.
+
+**Done when** someone who has never spoken to the author installs it and gets a result. The install-report form measures exactly that.
 
 ### Phase 3: pilot program
 

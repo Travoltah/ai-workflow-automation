@@ -251,3 +251,42 @@ def workflow_state(n8n_url: str, workflow_id: str) -> dict | None:
 
 def as_json(value) -> str:
     return json.dumps(value, ensure_ascii=False, indent=2)
+
+
+# ── feedback ────────────────────────────────────────────────────────────────
+def feedback_stats(conn) -> dict:
+    """Counts for the Feedback page and the anonymous usage report. Nothing identifying is selected here
+    except in recent_ratings, which is shown on the page only and never put in the report."""
+    s = get_settings(conn)
+    p = get_profile(conn) or {"markets": [], "watch_markets": []}
+    one = lambda sql, *a: conn.execute(sql, a).fetchone()  # noqa: E731
+    out = {k: s[k] for k in ("mode", "llm_provider", "triage_model", "analysis_model", "jira_enabled")}
+    out["slack_enabled"] = bool(s["slack_webhook_url"])
+    out["markets"], out["watch_markets"] = list(p["markets"]), list(p["watch_markets"])
+    out["days_since_first_run"] = one("SELECT coalesce(extract(day FROM now() - min(started_at))::int, 0) AS d FROM reg.runs")["d"]
+    c = one("SELECT count(*) AS total, count(*) FILTER (WHERE framework IS NULL) AS own FROM reg.controls")
+    out["controls_total"], out["controls_own"] = c["total"], c["own"]
+    out["controls_by_framework"] = {r["framework"]: r["n"] for r in conn.execute(
+        "SELECT framework, count(*) AS n FROM reg.controls WHERE framework IS NOT NULL GROUP BY 1 ORDER BY 1")}
+    src = one("""SELECT count(*) FILTER (WHERE active) AS active,
+                        count(*) FILTER (WHERE active AND NOT added_in_console) AS catalogue,
+                        count(*) FILTER (WHERE active AND added_in_console) AS own,
+                        count(*) FILTER (WHERE active AND last_status = 'error') AS failing FROM reg.sources""")
+    out.update(sources_active=src["active"], sources_catalogue=src["catalogue"], sources_own=src["own"], sources_failing=src["failing"])
+    out["sources_by_method"] = {r["method"]: r["n"] for r in conn.execute(
+        "SELECT method, count(*) AS n FROM reg.sources WHERE active GROUP BY 1 ORDER BY 1")}
+    r = one("""SELECT count(*) AS runs, coalesce(sum(changes_detected), 0) AS changes, coalesce(sum(changes_relevant), 0) AS relevant,
+                      coalesce(sum(cost_usd), 0) AS cost FROM reg.runs WHERE started_at > now() - interval '30 days'""")
+    out.update(runs_30d=r["runs"], changes_30d=r["changes"], relevant_30d=r["relevant"], cost_30d=r["cost"])
+    b = one("""SELECT count(*) FILTER (WHERE brief IS NOT NULL) AS briefs,
+                      count(*) FILTER (WHERE brief IS NOT NULL AND verification->>'passed' = 'false') AS flagged,
+                      count(*) FILTER (WHERE status = 'approved') AS approved, count(*) FILTER (WHERE status = 'dismissed') AS dismissed
+                 FROM reg.changes""")
+    out.update(briefs_analysed=b["briefs"] - b["flagged"], briefs_flagged=b["flagged"], approved=b["approved"], dismissed=b["dismissed"])
+    out["useful"] = {r["brief_useful"]: r["n"] for r in conn.execute(
+        "SELECT brief_useful, count(*) AS n FROM reg.changes WHERE brief_useful IS NOT NULL GROUP BY 1")}
+    out["recent_ratings"] = conn.execute(
+        """SELECT c.change_id, d.title, s.jurisdiction, c.brief_useful, c.review_note, c.reviewed_by, c.reviewed_at, c.status
+             FROM reg.changes c JOIN reg.documents d USING (doc_id) JOIN reg.sources s USING (source_id)
+            WHERE c.brief_useful IS NOT NULL ORDER BY c.reviewed_at DESC LIMIT 20""").fetchall()
+    return out

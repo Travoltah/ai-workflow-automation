@@ -55,12 +55,15 @@ const anthropicRequest = {
   messages: [{ role: 'user', content: [{ type: 'text', text: `Classify every item, once each, by change_id.\n\n${listing}` }] }],
 };
 
-// NVIDIA (build.nvidia.com) takes the same prompt in the OpenAI chat format. Reasoning models spend
-// part of max_tokens thinking, so they get more room.
+// NVIDIA (build.nvidia.com) takes the same prompt in the OpenAI chat format. Screening is a quick yes/no,
+// so thinking is switched off: with it on, Nemotron 3 Ultra once spent all 12,000 tokens reasoning
+// and never answered (the fail-safe then sent every change to the brief step). Models without the
+// switch ignore it.
 const chatRequest = (req, schema, name) => ({
   model: req.model,
   max_tokens: req.max_tokens + 8000,
   temperature: 0.2,
+  chat_template_kwargs: { enable_thinking: false },
   messages: [
     { role: 'system', content: req.system },
     { role: 'user', content: req.messages[0].content[0].text },

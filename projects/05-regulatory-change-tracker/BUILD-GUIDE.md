@@ -198,13 +198,13 @@ Query Parameters: `{{ [ $json.runId, JSON.stringify($json.usage), $json.cost ] }
 `SELECT reg.review_queue() AS queue`; [`10-build-review-page.js`](workflows/code/10-build-review-page.js) shows each brief with its quotes, dates, controls and anything the check removed, and a form that POSTs to `decideUrl`. Respond with **Text**, header `Content-Type: text/html; charset=utf-8`.
 
 ### Step 27. `Read decision` (Code)
-[`11-read-decision.js`](workflows/code/11-read-decision.js) accepts the form (URL-encoded) or JSON.
+[`11-read-decision.js`](workflows/code/11-read-decision.js) accepts the form (URL-encoded) or JSON, including the optional "Was this brief useful?" answer (`useful`: yes, partly or no).
 
 ### Step 28. `Record decision` (Postgres)
 ```sql
-SELECT reg.decide($1::int, $2, $3, $4) AS result
+SELECT reg.decide($1::int, $2, $3, $4, $5) AS result
 ```
-Query Parameters: `{{ [ $json.change_id, $json.decision, $json.reviewer, $json.note ] }}`
+Query Parameters: `{{ [ $json.change_id, $json.decision, $json.reviewer, $json.note, $json.useful ] }}`. The rating is saved with the decision and counted on the console's **Feedback** page.
 
 ### Step 29. Jira branch (place it **above** the response branch)
 [`12-plan-jira-tasks.js`](workflows/code/12-plan-jira-tasks.js) → `Create Jira task` (HTTP POST `{{ $json.url }}`, Jira credential, Retry 3×) → [`13-collect-task-keys.js`](workflows/code/13-collect-task-keys.js) → `Record task keys` (`SELECT reg.record_task_keys($1::jsonb)`). One task per control: summary `[Reg][market] Review <control>: <title>`, the due date, the quoted obligations and dates, labels by market and control.

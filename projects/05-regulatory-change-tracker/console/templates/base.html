@@ -11,7 +11,7 @@
   <div class="brand">Reg Tracker <span>setup console</span></div>
   <nav aria-label="Main">
     {% for href, label in [("/", "Overview"), ("/profile", "Profile"), ("/markets", "Markets"), ("/controls", "Controls"),
-                           ("/sources", "Sources"), ("/settings", "Settings"), ("/activity", "Activity")] %}
+                           ("/sources", "Sources"), ("/settings", "Settings"), ("/feedback", "Feedback"), ("/activity", "Activity")] %}
       <a href="{{ href }}"{% if path == href or (href != "/" and path.startswith(href)) %} aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}
   </nav>
@@ -20,7 +20,12 @@
     <a href="{{ public }}/webhook/reg/report" target="_blank" rel="noopener">Report ↗</a>
   </div>
 </header>
-{% if settings.mode == "demo" %}
+{% if read_only %}
+<div class="mode-banner ro" role="status">
+  <strong>Read-only demo:</strong> look around freely; saving, runs and decisions are switched off.
+  <a href="https://github.com/Travoltah/ai-workflow-automation/tree/main/projects/05-regulatory-change-tracker" rel="noopener">Install your own copy</a> in about 10 minutes.
+</div>
+{% elif settings.mode == "demo" %}
 <div class="mode-banner" role="status">
   <strong>Demo mode:</strong> fictional regulators, a fictional company and a mock Jira.
   {% if path != "/" %}<a href="/">Switch to your organisation</a> on the Overview page when you're ready.{% endif %}
@@ -37,6 +42,6 @@
   {% endif %}
   {% block content %}{% endblock %}
 </main>
-<footer class="foot">Signed in as {{ user }} · Every change here is recorded under <a href="/activity">Activity</a>.</footer>
+<footer class="foot">{% if read_only %}Read-only demo{% else %}Signed in as {{ user }}{% endif %} · Every change here is recorded under <a href="/activity">Activity</a> · Reg Tracker {{ version }}</footer>
 </body>
 </html>

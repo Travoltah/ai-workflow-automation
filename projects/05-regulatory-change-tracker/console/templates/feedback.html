@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Feedback{% endblock %}
+{% block content %}
+<h1>Feedback</h1>
+<p class="lead">How useful the briefs are for your team, and what you can choose to share with the author to improve the tracker.
+   <strong>The tracker never sends anything by itself.</strong> Everything below stays in your database unless you click a link and send it.</p>
+
+<div class="grid2">
+<section class="card">
+  <h2>Were the briefs useful?</h2>
+  <p class="muted small">Reviewers answer "Was this brief useful?" on the review page when they approve or dismiss a change.</p>
+  {% if useful.rated %}
+    <p class="big">{{ useful.useful_pct }}% <span class="muted small">rated useful ({{ useful.rated }} rated; "partly" counts half)</span></p>
+    <table class="compact"><thead><tr><th scope="col">Yes</th><th scope="col">Partly</th><th scope="col">No</th></tr></thead>
+      <tbody><tr><td>{{ useful.yes }}</td><td>{{ useful.partly }}</td><td>{{ useful.no }}</td></tr></tbody></table>
+  {% else %}
+    <p>No ratings yet. Open the <a href="{{ public }}/webhook/reg/review" target="_blank" rel="noopener">review queue</a> and answer the question as you decide.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Quality of the briefs</h2>
+  <table>
+    <tbody>
+      <tr><th scope="row">Briefs written</th><td>{{ stats.briefs_analysed + stats.briefs_flagged }}</td></tr>
+      <tr><th scope="row">Passed every automatic check</th><td>{{ stats.briefs_analysed }}</td></tr>
+      <tr><th scope="row">Flagged by the check (a quote, date or control removed, or incomplete)</th><td>{{ stats.briefs_flagged }}</td></tr>
+      <tr><th scope="row">Approved · dismissed</th><td>{{ stats.approved }} · {{ stats.dismissed }}</td></tr>
+    </tbody>
+  </table>
+</section>
+</div>
+
+{% if stats.recent_ratings %}
+<section class="card">
+  <h2>Recent ratings</h2>
+  <p class="muted small">Shown here only. These are never included in the usage report.</p>
+  <table>
+    <thead><tr><th scope="col">When (UTC)</th><th scope="col">Publication</th><th scope="col">Useful?</th><th scope="col">Decision</th><th scope="col">Note</th></tr></thead>
+    <tbody>
+    {% for r in stats.recent_ratings %}
+      <tr><td>{{ r.reviewed_at.strftime("%Y-%m-%d %H:%M") if r.reviewed_at else "" }}</td><td>[{{ r.jurisdiction }}] {{ r.title }}</td>
+          <td><span class="pill {{ {'yes': 'ok', 'partly': 'warn', 'no': 'fail'}[r.brief_useful] }}">{{ r.brief_useful }}</span></td>
+          <td>{{ r.status }}</td><td class="note">{{ r.review_note or "" }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+<section class="card intro">
+  <h2>Help improve the tracker (optional)</h2>
+  <p>Two things help the author most: whether the install worked for you, and how the tracker is used. Both are sent only if you
+     choose to, as a GitHub issue in <code>{{ repo }}</code> that you can read and edit before submitting. You'll need a GitHub account.</p>
+  <ul class="actions-list">
+    <li>{% if install_url %}<a class="button" href="{{ install_url }}" target="_blank" rel="noopener">Send an install report ↗</a>{% endif %}
+        Did it install and run for you? What was hard? About 2 minutes.</li>
+    <li>{% if usage_url %}<a class="button" href="{{ usage_url }}" target="_blank" rel="noopener">Send the usage report below ↗</a>
+        {% else %}The report is too long for a link: copy it from the box below into a <a href="https://github.com/{{ repo }}/issues/new?template=reg-tracker-usage-report.yml" target="_blank" rel="noopener">new issue</a>.{% endif %}
+        Counts and settings only.</li>
+  </ul>
+
+  <h3>The anonymous usage report, exactly as it would be sent</h3>
+  <p class="muted small">Included: the tracker version, mode, AI provider and model names, market codes, counts of controls, sources, runs,
+     changes and briefs, the ratings above as counts, the last 30 days' AI cost, and whether Jira and Slack are on.
+     <strong>Not included:</strong> your organisation's name or description, people's names, control names, source URLs, publication titles,
+     brief text, notes, keys or any other secret.</p>
+  <label for="report" class="sr">Usage report</label>
+  <textarea id="report" class="mono report" rows="18" readonly>{{ report_text }}</textarea>
+</section>
+{% endblock %}

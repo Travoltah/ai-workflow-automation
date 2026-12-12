@@ -1,0 +1,31 @@
+# Public, read-only demo: HTTPS in front of the setup console and the two read-only n8n pages.
+# Only GET/HEAD reach the apps. The n8n editor, its API, and the run, decide and other webhooks are never exposed.
+# DEMO_SITE is the site address: a domain (demo.example.com; the HTTPS certificate is automatic), or :80 for a plain-HTTP local test.
+
+{$DEMO_SITE} {
+	encode gzip
+	header {
+		X-Robots-Tag "noindex, nofollow"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		-Server
+	}
+
+	route {
+		# Writes of any kind: runs, decisions, settings, uploads.
+		@write not method GET HEAD
+		respond @write "This is a read-only demo: saving, runs and decisions are switched off. Install your own copy: https://github.com/Travoltah/ai-workflow-automation/tree/main/projects/05-regulatory-change-tracker" 403
+
+		# The review queue and the report, served by n8n.
+		@pages path /webhook/reg/review /webhook/reg/report
+		reverse_proxy @pages n8n:5678
+
+		# Anything else n8n would answer (editor, REST API, other webhooks) stays private.
+		@n8n path /webhook/* /webhook-test/* /rest/* /api/* /form/* /signin* /setup* /healthz*
+		respond @n8n "Not available in the demo." 404
+
+		# Everything else is the setup console, in read-only mode.
+		reverse_proxy console:8080
+	}
+}

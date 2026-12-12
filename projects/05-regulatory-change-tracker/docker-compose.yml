@@ -104,6 +104,7 @@ services:
       JIRA_API_TOKEN: ${JIRA_API_TOKEN:-}
       CONSOLE_USER: ${CONSOLE_USER:-admin}
       CONSOLE_PASSWORD: ${CONSOLE_PASSWORD:-}
+      FEEDBACK_REPO: ${FEEDBACK_REPO:-}
       TIMEZONE: ${TIMEZONE:-Africa/Harare}
     volumes:
       - ./init-db/03-self-serve.sql:/init-db/03-self-serve.sql:ro   # applied on start, so existing installs upgrade
@@ -128,7 +129,7 @@ services:
     volumes:
       - ./scripts:/scripts:ro
     ports:
-      - "8089:8089"                 # http://localhost:8089/_state lists every task
+      - "${MOCK_JIRA_PORT:-8089}:8089"          # http://localhost:8089/_state lists every task
 
 volumes:
   postgres_data:

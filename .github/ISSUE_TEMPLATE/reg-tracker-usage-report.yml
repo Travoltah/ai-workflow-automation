@@ -1,0 +1,21 @@
+name: "Regulatory change tracker: usage report"
+description: The anonymous usage report from the console's Feedback page (counts and settings only).
+title: "[reg-tracker] Usage report"
+labels: ["reg-tracker", "usage-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report was filled in by the tracker's Feedback page. It holds counts and settings only: no organisation name, people, URLs, publication titles, notes or secrets.
+        Read it before submitting; you can remove anything.
+  - type: textarea
+    id: report
+    attributes:
+      label: Usage report
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: comments
+    attributes:
+      label: Anything you'd like to add? (optional)

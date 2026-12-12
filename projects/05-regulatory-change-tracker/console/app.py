@@ -1,7 +1,9 @@
 """Setup console: lets an organisation set up and run the tracker itself, in the browser, without editing SQL or the workflow.
 
 Pages: overview and setup check · company profile · markets · controls (starter libraries, CSV) · sources (catalogue, test,
-add) · settings · activity (who changed what). Sign-in: HTTP basic auth with CONSOLE_USER / CONSOLE_PASSWORD from .env.
+add) · settings · feedback (brief ratings, anonymous usage report) · activity (who changed what).
+Sign-in: HTTP basic auth with CONSOLE_USER / CONSOLE_PASSWORD from .env.
+Read-only mode (CONSOLE_READ_ONLY=true, for a public demo): every page opens without signing in, and nothing can be changed.
 """
 from __future__ import annotations
 
@@ -21,6 +23,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 import checks
+import feedback
 import store
 import validate
 
@@ -43,6 +46,8 @@ class Config:
     user: str = field(default_factory=lambda: os.environ.get("CONSOLE_USER", "admin").strip() or "admin")
     password: str = field(default_factory=lambda: os.environ.get("CONSOLE_PASSWORD", "").strip())
     timezone: str = field(default_factory=lambda: os.environ.get("TIMEZONE", "UTC").strip() or "UTC")
+    read_only: bool = field(default_factory=lambda: os.environ.get("CONSOLE_READ_ONLY", "").strip().lower() in ("1", "true", "yes"))
+    feedback_repo: str = field(default_factory=lambda: os.environ.get("FEEDBACK_REPO", feedback.DEFAULT_REPO).strip() or feedback.DEFAULT_REPO)
     workflow_id: str = "regChangeTracker"
     migration: Path = field(default_factory=lambda: Path(os.environ.get("MIGRATION_SQL", "/init-db/03-self-serve.sql")))
 
@@ -66,6 +71,12 @@ def startup() -> None:
 @app.middleware("http")
 async def guard(request: Request, call_next):
     if request.url.path.startswith("/static/") or request.url.path == "/health":
+        return await call_next(request)
+    if cfg.read_only:
+        # Public demo: anyone may look, nobody may change anything (runs included).
+        if request.method not in ("GET", "HEAD"):
+            return HTMLResponse(templates.get_template("read_only.html").render(), status_code=403)
+        request.state.user = "demo visitor"
         return await call_next(request)
     if cfg.password.lower() in WEAK_PASSWORDS:
         return HTMLResponse(templates.get_template("no_password.html").render(), status_code=503)
@@ -100,7 +111,8 @@ def page(request: Request, name: str, **ctx) -> HTMLResponse:
     ctx.setdefault("ok", request.query_params.getlist("ok"))
     ctx.setdefault("err", request.query_params.getlist("err"))
     return templates.TemplateResponse(request, name, {"settings": settings, "public": settings["public_url"].rstrip("/"),
-                                                      "path": request.url.path, "user": request.state.user, **ctx})
+                                                      "path": request.url.path, "user": request.state.user,
+                                                      "read_only": cfg.read_only, "version": feedback.VERSION, **ctx})
 
 
 def back(path: str, ok: list[str] | str = (), err: list[str] | str = ()) -> RedirectResponse:
@@ -403,6 +415,17 @@ async def settings_save(request: Request):
             return page(request, "settings.html", form={**current, **s}, errors=errors, jira_creds=cfg.jira_credentials_set)
         store.save_settings(conn, s, request.state.user)
     return back("/settings", ok="Settings saved. They apply from the next run.")
+
+
+# ── feedback ────────────────────────────────────────────────────────────────
+@app.get("/feedback", response_class=HTMLResponse)
+def feedback_page(request: Request):
+    with db() as conn:
+        stats = store.feedback_stats(conn)
+    report = feedback.build_report(stats)
+    return page(request, "feedback.html", stats=stats, useful=feedback.usefulness(stats["useful"]), report=report,
+                report_text=feedback.report_text(report), usage_url=feedback.usage_issue(report, cfg.feedback_repo),
+                install_url=feedback.install_issue(report, cfg.feedback_repo), repo=cfg.feedback_repo)
 
 
 # ── activity ────────────────────────────────────────────────────────────────

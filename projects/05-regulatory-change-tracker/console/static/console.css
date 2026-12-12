@@ -89,3 +89,12 @@ button.link { border: 0; background: none; padding: 0; color: var(--accent); tex
 .form button { align-self: flex-start; margin-top: 10px; }
 
 pre.sample { white-space: pre-wrap; background: #f3f5f8; border: 1px solid var(--line); border-radius: 6px; padding: 10px; max-height: 220px; overflow: auto; font-size: 13px; }
+
+/* Feedback page and read-only demo */
+.mode-banner.ro { background: #e8f0fc; color: #173d73; border-bottom-color: #c5d6f0; }
+.big { font-size: 30px; font-weight: 700; margin: 4px 0 10px; }
+textarea.report { width: 100%; font-size: 13px; background: #f7f9fb; border: 1px solid var(--line); border-radius: 6px; padding: 10px; }
+.actions-list { padding-left: 0; list-style: none; }
+.actions-list li { margin: 10px 0; }
+a.button { display: inline-block; padding: 7px 14px; border-radius: 6px; background: var(--accent); color: var(--accent-ink); text-decoration: none; font-weight: 600; margin-right: 8px; }
+a.button:hover { filter: brightness(1.1); }
