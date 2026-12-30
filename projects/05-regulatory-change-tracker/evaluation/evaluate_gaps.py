@@ -99,8 +99,9 @@ def main() -> int:
     gate("Applicability: every expected requirement applies", not miss, f"missing {miss}" if miss else f"{len(applies)} checks apply")
     gate("Applicability: nothing applies where it should not", not wrong, f"wrongly applied {wrong}" if wrong else "")
     uncovered = re.search(r"Not covered:</strong> ([A-Z, ]+)\.", html)
-    gate("Markets with no pack are reported", uncovered and uncovered.group(1).split(", ") == GOLDEN["applicability"]["uncovered_markets"],
-         uncovered.group(1) if uncovered else "none reported")
+    reported = uncovered.group(1).split(", ") if uncovered else []
+    gate("Markets with no pack are reported", reported == GOLDEN["applicability"]["uncovered_markets"],
+         ", ".join(reported) or "every market is covered")
 
     # 3. run the assessment
     status, _, loc = c.request("/gaps/assess", [("sel", f"{r}|{s or ''}") for r, s in sorted(applies, key=str)])

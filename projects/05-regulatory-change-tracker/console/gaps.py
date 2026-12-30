@@ -243,6 +243,7 @@ def load_packs(folder: Path = PACKS) -> list[dict]:
     packs = []
     for entry in index:
         pack = json.loads((folder / entry["file"]).read_text(encoding="utf-8"))
+        pack["voluntary"] = bool(entry.get("voluntary"))
         for r in pack["requirements"]:
             r.setdefault("parameters", {})
             r.setdefault("severity", "law")
@@ -261,6 +262,8 @@ def pack_rows(pack: dict) -> list[dict]:
 
 
 # ── applicability ───────────────────────────────────────────────────────────
+INTL = "INTL"       # voluntary international standards (ISO/IEC 42001, NIST AI RMF): apply in every market once imported
+
 def _check(cond: dict, system: dict) -> tuple[bool, list[str]]:
     """Whether a system meets a requirement's conditions, and the reasons in words."""
     reasons = []
@@ -312,36 +315,38 @@ def applicability(requirements: list[dict], systems: list[dict], profile_markets
         in_force = start is None or start <= as_of
         timing = f"in force since {start.isoformat()}" if start and in_force else ("in force" if in_force else f"applies from {start.isoformat()}")
         status_if_applies = "applies" if in_force else "upcoming"
+        intl = j == INTL
         if r["scope"] == "organisation":
-            if j not in company_markets:
+            if not (company_markets if intl else j in company_markets):
                 continue
-            why = [f"the company operates in {j}"]
+            why = ["voluntary standard you chose, applied in every market"] if intl else [f"the company operates in {j}"]
             if "any_system" in cond:
-                hits = [s["code"] for s in live if j in s["markets"] and _check(cond["any_system"], s)[0]]
+                hits = [s["code"] for s in live if (intl or j in s["markets"]) and _check(cond["any_system"], s)[0]]
                 if not hits:
                     rows.append({"req_id": r["req_id"], "system_code": None, "status": "not_applicable",
-                                 "reason": f"No AI system in {j} meets the trigger ({', '.join(cond['any_system'])})"})
+                                 "reason": f"No AI system {'' if intl else f'in {j} '}meets the trigger ({', '.join(cond['any_system'])})"})
                     continue
                 why.append(f"triggered by {', '.join(hits)}")
             rows.append({"req_id": r["req_id"], "system_code": None, "status": status_if_applies, "reason": "; ".join(why + [timing])})
             continue
         for s in live:
-            if j not in s["markets"]:
+            if not intl and j not in s["markets"]:
                 continue
+            where = "voluntary standard you chose" if intl else f"used in {j}"
             ok, reasons = _check(cond, s)
             if ok:
                 rows.append({"req_id": r["req_id"], "system_code": s["code"], "status": status_if_applies,
-                             "reason": "; ".join([f"used in {j}", *reasons, timing])})
+                             "reason": "; ".join([where, *reasons, timing])})
             else:
                 note = USE_CATEGORIES.get(s["use_category"], USE_CATEGORIES["other"])[2] if "high_risk" in cond else ""
                 rows.append({"req_id": r["req_id"], "system_code": s["code"], "status": "not_applicable",
-                             "reason": "; ".join([f"used in {j}", *reasons]) + (f". {note}" if note else "")})
+                             "reason": "; ".join([where, *reasons]) + (f". {note}" if note else "")})
     return rows
 
 
 def uncovered_markets(packs: list[dict], systems: list[dict], profile_markets: list[str]) -> list[str]:
     """Markets the company or its systems operate in that no imported pack covers: their laws are not assessed."""
-    covered = {p["jurisdiction"] for p in packs}
+    covered = {p["jurisdiction"] for p in packs}          # INTL packs are voluntary and cover no market's law
     used = set(profile_markets) | {m for s in systems if s.get("status", "live") != "retired" for m in s["markets"]}
     return sorted(used - covered)
 
@@ -484,3 +489,29 @@ def crosswalk(items: list[dict], requirements: dict[str, dict]) -> list[dict]:
         out.append({**g, "frameworks": sorted(g["frameworks"]), "subjects": sorted(g["subjects"]), "notes": notes,
                     "count": len(g["items"])})
     return sorted(out, key=lambda g: (-g["count"], g["label"]))
+
+
+# ── staying current: which requirements an approved law change touches ──────
+MATCH_THRESHOLD = 4
+
+
+def brief_text(title: str, brief: dict) -> str:
+    parts = [title, brief.get("summary", ""), brief.get("what_changed", "")]
+    parts += [o.get("text", "") for o in brief.get("obligations", [])]
+    return " ".join(p for p in parts if p).lower()
+
+
+def affected_requirements(jurisdiction: str, title: str, brief: dict, requirements: list[dict]) -> list[dict]:
+    """The requirements in the same market that an approved change is about, by the requirements' keywords found in the
+    brief. A phrase counts double, a single word once; a requirement needs MATCH_THRESHOLD points, so a brief that only says
+    "inform" or "notice" in passing does not reopen unrelated requirements. Returns [{req_id, words}], best match first."""
+    text = brief_text(title, brief or {})
+    out = []
+    for r in requirements:
+        if r["jurisdiction"] != jurisdiction:
+            continue
+        words = [k for k in r.get("keywords") or [] if re.search(r"\b" + re.escape(k.lower()), text)]
+        score = sum(2 if (" " in k or "-" in k) else 1 for k in words)
+        if score >= MATCH_THRESHOLD:
+            out.append({"req_id": r["req_id"], "words": words, "score": score})
+    return sorted(out, key=lambda m: -m["score"])

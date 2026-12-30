@@ -4,7 +4,7 @@
 {% block content %}
 <p class="muted"><a href="/gaps">Gap assessment</a> › Assessment #{{ a.assessment_id }}</p>
 <div class="row-between">
-  <h1>Assessment #{{ a.assessment_id }}</h1>
+  <h1>Assessment #{{ a.assessment_id }}{% if a.based_on %} <span class="muted small">update of <a href="/gaps/assessments/{{ a.based_on }}">#{{ a.based_on }}</a></span>{% endif %}</h1>
   {% if a.status == "done" %}<p><a class="button" href="/gaps/assessments/{{ a.assessment_id }}/report" target="_blank" rel="noopener">Report ↗</a>
      <a href="/gaps/assessments/{{ a.assessment_id }}/export.csv">Download CSV</a></p>{% endif %}
 </div>
@@ -37,7 +37,48 @@
     </tr></tbody>
   </table>
   {% if a.snapshot.uncovered_markets %}<p class="small error">Not assessed (no pack): {{ a.snapshot.uncovered_markets|join(", ") }}.</p>{% endif %}
+  {% if a.kind == "update" %}<p class="small muted">Re-checked {{ a.snapshot.rechecked }}; carried over unchanged from earlier assessments: {{ a.snapshot.carried }}.</p>{% endif %}
+  {% if settings.jira_enabled and (tasks.created or tasks.missing) %}
+  <form method="post" action="/gaps/assessments/{{ a.assessment_id }}/tasks" class="inline">
+    <p class="small">Jira: {{ tasks.created }} task{{ "" if tasks.created == 1 else "s" }} created for accepted gaps{% if tasks.failed %}, <span class="error">{{ tasks.failed }} failed</span>{% endif %}.
+    {% if tasks.missing %}<button>Create the missing Jira tasks ({{ tasks.missing }})</button>{% endif %}</p>
+  </form>
+  {% endif %}
 </section>
+
+{% if newer %}
+<div class="flash ok">There is a newer update of this assessment: <a href="/gaps/assessments/{{ newer.assessment_id }}">#{{ newer.assessment_id }}</a>.</div>
+{% endif %}
+
+{% if since or changed %}
+<section class="card intro">
+  <h2>Since this assessment</h2>
+  {% if since %}
+  <form method="post" action="/gaps/assessments/{{ a.assessment_id }}/update">
+    <p>Regulatory changes approved in the tracker since this assessment started. Code matched each one to the requirements it is
+       about by their key terms; untick any that it is not about.</p>
+    {% for c in since %}
+      <h3>[{{ c.jurisdiction }}] {{ c.title }} <span class="muted small">approved {{ c.reviewed_at.strftime("%Y-%m-%d") }} by {{ c.reviewed_by }}</span></h3>
+      {% if c.matches %}
+      <ul class="plain">
+        {% for m in c.matches %}
+        <li><label><input type="checkbox" name="req" value="{{ m.req_id }}" checked> <strong>{{ m.title }}</strong></label>
+            <span class="muted small">({{ m.subjects|join(", ") }}) · matched: {{ m.words|join(", ") }}</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="muted small">No requirement in this assessment is about it.</p>{% endif %}
+    {% endfor %}
+    <p><button class="primary">Update the assessment</button>
+       <span class="hint">re-checks the ticked requirements against your current documents, and assesses anything new that applies;
+       every other result, decision and Jira task is carried over</span></p>
+  </form>
+  {% endif %}
+  {% if changed %}
+    <p class="flash err small"><strong>Your inputs changed:</strong> {{ changed|join(". ") }}. Results carried over in an update are
+       based on the old versions; <a href="/gaps/applicability">run a full assessment</a> to rate everything again.</p>
+  {% endif %}
+</section>
+{% endif %}
 
 <nav class="tabs" aria-label="View">
   {% for v, label in [("gaps", "Gaps to review"), ("themes", "By theme (one fix, many gaps)"), ("met", "Met"), ("all", "Everything")] %}
@@ -57,6 +98,11 @@
     </p>
   </div>
   <p class="muted small"><strong>{{ i.subject_label }}</strong> · applies because: {{ i.reason }}</p>
+  {% if i.recheck_reason %}<p class="small"><span class="pill warn">re-checked</span> {{ i.recheck_reason }}{% if i.previous %}. Before: {{ ratings.get(i.previous.rating, i.previous.rating) }}{% if i.previous.decision != "open" %}, {{ i.previous.decision }}{% endif %}{% if i.previous.jira_key %} (Jira {{ i.previous.jira_key }}){% endif %}{% endif %}.</p>{% endif %}
+  {% if i.carried_from %}<p class="small muted"><span class="pill off">carried over</span> unchanged from assessment #{{ i.carried_from }}.</p>{% endif %}
+  {% if i.jira_key %}<p class="small">Jira: <a href="{{ settings.jira_base_url.rstrip('/') }}/browse/{{ i.jira_key }}" target="_blank" rel="noopener">{{ i.jira_key }}</a>{% if i.owner %} · owner {{ i.owner }}{% endif %}{% if i.recheck_reason and i.rating == "met" %} · <strong>now met: close this task once someone has confirmed it</strong>{% endif %}</p>
+  {% elif i.task_state == "failed" %}<p class="small error">Jira task failed: {{ i.task_error }}</p>
+  {% elif i.task_state == "creating" %}<p class="small muted">Creating the Jira task…</p>{% endif %}
   {% if i.finding %}<p>{{ i.finding }}</p>{% endif %}
   {% for e in i.evidence %}
     <blockquote class="quote">“{{ e.quote }}” <cite>{{ e.title }}{% if e.ref.startswith("D") %}, <a href="/gaps/documents/{{ e.ref[1:].split('.')[0] }}#{{ e.ref }}">{{ e.ref }}</a>{% endif %}</cite></blockquote>
@@ -72,6 +118,8 @@
       {% if i.draft_wording %}
       <details><summary>Draft policy wording</summary><p class="draft">{{ i.draft_wording }}</p></details>
       {% endif %}
+      <label for="owner-{{ i.item_id }}">Owner <span class="hint">who fixes it; named on the Jira task</span></label>
+      <input id="owner-{{ i.item_id }}" name="owner" value="{{ i.owner or '' }}" placeholder="Head of Compliance">
       <label for="note-{{ i.item_id }}">Note <span class="hint">required to dismiss; recorded with your name</span></label>
       <input id="note-{{ i.item_id }}" name="note" value="{{ i.review_note or '' }}">
       <div class="buttons">

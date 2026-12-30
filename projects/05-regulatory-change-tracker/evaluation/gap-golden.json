@@ -4,13 +4,14 @@
     "must_apply": [
       ["EUAIA-27-FRIA", "CS-CREDIT"], ["EUAIA-26-OVERSIGHT", "CS-CREDIT"], ["EUAIA-14-OVERSIGHT-DESIGN", "CS-CREDIT"],
       ["EUAIA-50-1-INTERACT", "SUPPORT-BOT"], ["GDPR-35-DPIA", "KYC-FACE"], ["ZW-BREACH", null], ["ZW-TRANSFER", null], ["ZW-LICENCE", null],
-      ["ZW-NOTICE", "HR-CV"]
+      ["ZW-NOTICE", "HR-CV"], ["UK-22-ADM", "CS-CREDIT"], ["UK-FEE", null], ["UK-9-SPECIAL", "KYC-FACE"], ["UK-TRANSFERS", null]
     ],
     "must_not_apply": [
       ["EUAIA-26-OVERSIGHT", "FRAUD-TX"], ["EUAIA-26-OVERSIGHT", "KYC-FACE"], ["EUAIA-26-OVERSIGHT", "HR-CV"],
-      ["GDPR-35-DPIA", "FRAUD-TX"], ["EUAIA-50-4-DISCLOSE", "MKT-GEN"]
+      ["GDPR-35-DPIA", "FRAUD-TX"], ["EUAIA-50-4-DISCLOSE", "MKT-GEN"],
+      ["UK-22-ADM", "FRAUD-TX"], ["UK-13-14-NOTICE", "MKT-GEN"], ["ISO42001-5-POLICY", null], ["NIST-MG-2-OVERRIDE", "CS-CREDIT"]
     ],
-    "uncovered_markets": ["UK"]
+    "uncovered_markets": []
   },
   "planted_gaps": [
     {"req": "EUAIA-26-OVERSIGHT", "subject": "CS-CREDIT", "why": "loans under EUR 500 are decided with no human review"},
@@ -21,7 +22,9 @@
     {"req": "GDPR-35-DPIA", "subject": "KYC-FACE", "why": "biometric processing with no DPIA recorded"},
     {"req": "ZW-BREACH", "subject": null, "why": "the policy says 72 hours; Zimbabwe requires 24"},
     {"req": "ZW-TRANSFER", "subject": null, "why": "transfer rules cover the EEA and South Africa, not Zimbabwe"},
-    {"req": "ZW-LICENCE", "subject": null, "why": "no POTRAZ data controller licence mentioned"}
+    {"req": "ZW-LICENCE", "subject": null, "why": "no POTRAZ data controller licence mentioned"},
+    {"req": "UK-TRANSFERS", "subject": null, "why": "transfer rules cover the EEA and South Africa, not data leaving the UK"},
+    {"req": "UK-FEE", "subject": null, "why": "no ICO registration or data protection fee mentioned"}
   ],
   "expected_met": [
     {"req": "GDPR-33-34-BREACH", "subject": null},
@@ -29,6 +32,7 @@
     {"req": "GDPR-37-DPO", "subject": null},
     {"req": "GDPR-35-DPIA", "subject": "CS-CREDIT"},
     {"req": "GDPR-9-SPECIAL", "subject": "KYC-FACE"},
-    {"req": "GDPR-12-22-RIGHTS", "subject": null}
+    {"req": "GDPR-12-22-RIGHTS", "subject": null},
+    {"req": "UK-33-34-BREACH", "subject": null}
   ]
 }

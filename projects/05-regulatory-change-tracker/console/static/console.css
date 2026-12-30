@@ -115,3 +115,5 @@ p.draft { white-space: pre-wrap; background: var(--bg); padding: 8px 12px; borde
 form.decide textarea { width: 100%; }
 .passage-text { white-space: pre-wrap; }
 section.passage:target { outline: 3px solid var(--accent); }
+ul.plain { list-style: none; padding-left: 0; }
+ul.plain li { margin: 4px 0; }

@@ -55,7 +55,7 @@
         <td>{{ ratings[i.rating] }}</td>
         <td>{{ i.finding }}{% for e in i.evidence %}<br><span class="small">“{{ e.quote }}” ({{ e.title }})</span>{% endfor %}</td>
         <td>{{ i.fix_edited or i.suggested_fix or "" }}{% if i.effort %} <span class="small">({{ i.effort }})</span>{% endif %}</td>
-        <td class="small">{{ i.decision }}{% if i.reviewer %} by {{ i.reviewer }}{% endif %}{% if i.review_note %}: {{ i.review_note }}{% endif %}</td>
+        <td class="small">{{ i.decision }}{% if i.reviewer %} by {{ i.reviewer }}{% endif %}{% if i.review_note %}: {{ i.review_note }}{% endif %}{% if i.owner %}<br>Owner: {{ i.owner }}{% endif %}{% if i.jira_key %}<br>Jira {{ i.jira_key }}{% endif %}{% if i.carried_from %}<br>(from #{{ i.carried_from }}){% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>

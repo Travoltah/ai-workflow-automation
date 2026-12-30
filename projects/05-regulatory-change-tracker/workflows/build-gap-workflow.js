@@ -1,4 +1,4 @@
-// Builds workflows/02-gap-assessment.json from the Code node scripts in workflows/code/ (g1–g4 and 00-settings).
+// Builds workflows/02-gap-assessment.json from the Code node scripts in workflows/code/ (g1–g6 and 00-settings).
 // Edit the scripts, then run:   node workflows/build-gap-workflow.js
 // Node ids are derived from node names, so rebuilding gives the same ids and n8n updates the workflow in place.
 const fs = require('fs');
@@ -56,6 +56,19 @@ const nodes = [
     '={{ [ $json.assessment_id, JSON.stringify($json.results) ] }}', [2060, 300]),
   node('Respond', 'n8n-nodes-base.respondToWebhook', 1.1, [2260, 300],
     { respondWith: 'json', responseBody: "={{ JSON.stringify({ assessment_id: $('Plan assessment').first().json.assessment_id, saved: $json.saved }) }}", options: {} }),
+  // Jira tasks for accepted gaps: called by the console when a reviewer accepts a gap. Answers at once; the console reads
+  // the result from the database.
+  node('Create gap tasks', 'n8n-nodes-base.webhook', 2.1, [0, 700],
+    { httpMethod: 'POST', path: 'reg/gap-tasks', responseMode: 'onReceived', options: {} }, { webhookId: uuid('webhook reg/gap-tasks') }),
+  sql('Claim accepted gaps', 'SELECT reg.get_settings() AS settings, reg.claim_gap_tasks($1::int) AS items',
+    '={{ [ $json.body.assessment_id ] }}', [200, 700]),
+  codeNode('Plan gap tasks', 'g5-plan-gap-tasks.js', [400, 700]),
+  node('Create gap Jira task', 'n8n-nodes-base.httpRequest', 4.2, [600, 700], {
+    method: 'POST', url: '={{ $json.url }}', authentication: 'predefinedCredentialType', nodeCredentialType: 'jiraSoftwareCloudApi',
+    sendBody: true, specifyBody: 'json', jsonBody: '={{ JSON.stringify($json.body) }}', options: {},
+  }, { onError: 'continueRegularOutput', credentials: { jiraSoftwareCloudApi: { id: 'regTrackerJira001', name: 'Reg Tracker Jira' } } }),
+  codeNode('Collect gap task keys', 'g6-collect-gap-task-keys.js', [800, 700]),
+  sql('Record gap task keys', 'SELECT reg.record_gap_task_keys($1::jsonb) AS saved', '={{ [ JSON.stringify($json) ] }}', [1000, 700]),
   node('Note: overview', 'n8n-nodes-base.stickyNote', 1, [-40, -120], {
     width: 760, height: 380, color: 4,
     content: [
@@ -68,7 +81,7 @@ const nodes = [
       '',
       '**Code checks** every quote word for word against the passages sent. Nothing is rated met without a verified quote.',
       '',
-      '**A person** accepts or dismisses each gap in the console.',
+      '**A person** accepts or dismisses each gap in the console. An accepted gap becomes a Jira task for its owner (lower branch).',
     ].join('\n'),
   }),
 ];
@@ -88,6 +101,11 @@ const connections = {
   'Verify assessment': link('Save results'),
   'Nothing to assess': link('Save results'),
   'Save results': link('Respond'),
+  'Create gap tasks': link('Claim accepted gaps'),
+  'Claim accepted gaps': link('Plan gap tasks'),
+  'Plan gap tasks': link('Create gap Jira task'),
+  'Create gap Jira task': link('Collect gap task keys'),
+  'Collect gap task keys': link('Record gap task keys'),
 };
 
 const workflow = {

@@ -182,3 +182,50 @@ BEGIN
   RETURN jsonb_build_object('saved', n_saved,
                             'errors', (SELECT count(*) FROM reg.assessment_items WHERE assessment_id = p_assessment AND status = 'error'));
 END $$;
+
+-- ── Jira tasks for accepted gaps, and updates that re-check only what changed ──
+ALTER TABLE reg.assessment_items ADD COLUMN IF NOT EXISTS owner text;
+ALTER TABLE reg.assessment_items ADD COLUMN IF NOT EXISTS jira_key text;
+ALTER TABLE reg.assessment_items ADD COLUMN IF NOT EXISTS task_state text CHECK (task_state IN ('creating', 'created', 'failed'));
+ALTER TABLE reg.assessment_items ADD COLUMN IF NOT EXISTS task_error text;
+ALTER TABLE reg.assessment_items ADD COLUMN IF NOT EXISTS task_claimed_at timestamptz;
+ALTER TABLE reg.assessment_items ADD COLUMN IF NOT EXISTS carried_from int;      -- copied unchanged from this assessment
+ALTER TABLE reg.assessment_items ADD COLUMN IF NOT EXISTS recheck_reason text;   -- why it was assessed again
+ALTER TABLE reg.assessment_items ADD COLUMN IF NOT EXISTS previous jsonb;        -- the earlier rating, decision and task
+ALTER TABLE reg.assessments ADD COLUMN IF NOT EXISTS based_on int;               -- an update of this assessment
+ALTER TABLE reg.assessments ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'full';
+
+-- Claims the accepted gaps that have no Jira task yet (or whose task failed, or got stuck), so two calls never create the
+-- same task twice. Returns nothing when Jira is switched off in Settings.
+CREATE OR REPLACE FUNCTION reg.claim_gap_tasks(p_assessment int) RETURNS jsonb LANGUAGE sql AS $$
+  WITH enabled AS (SELECT jira_enabled AND jira_base_url <> '' AS yes FROM reg.settings WHERE id = 1),
+  claimed AS (
+    UPDATE reg.assessment_items i SET task_state = 'creating', task_error = NULL, task_claimed_at = now()
+     WHERE i.assessment_id = p_assessment AND i.decision = 'accepted' AND i.jira_key IS NULL
+       AND (i.task_state IS NULL OR i.task_state = 'failed' OR (i.task_state = 'creating' AND i.task_claimed_at < now() - interval '10 minutes'))
+       AND (SELECT yes FROM enabled)
+    RETURNING i.*)
+  SELECT COALESCE(jsonb_agg(jsonb_build_object(
+           'item_id', c.item_id, 'assessment_id', c.assessment_id, 'req_id', c.req_id, 'subject', c.subject_label,
+           'owner', c.owner, 'rating', c.rating, 'finding', c.finding, 'evidence', c.evidence,
+           'fix', COALESCE(c.fix_edited, c.suggested_fix), 'draft_wording', c.draft_wording, 'effort', c.effort,
+           'reviewer', c.reviewer, 'review_note', c.review_note,
+           'title', r.title, 'framework', r.framework, 'ref', r.ref, 'jurisdiction', r.jurisdiction, 'theme', r.theme,
+           'requirement', r.requirement, 'source_url', r.source_url) ORDER BY c.item_id), '[]'::jsonb)
+  FROM claimed c JOIN reg.requirements r USING (req_id);
+$$;
+
+-- p: {keys: [{item_id, jira_key}], failures: [{item_id, error}]}
+CREATE OR REPLACE FUNCTION reg.record_gap_task_keys(p jsonb) RETURNS int LANGUAGE plpgsql AS $$
+DECLARE k jsonb; n int := 0;
+BEGIN
+  FOR k IN SELECT * FROM jsonb_array_elements(COALESCE(p->'keys', '[]'::jsonb)) LOOP
+    UPDATE reg.assessment_items SET jira_key = k->>'jira_key', task_state = 'created', task_error = NULL
+     WHERE item_id = (k->>'item_id')::int;
+    n := n + 1;
+  END LOOP;
+  FOR k IN SELECT * FROM jsonb_array_elements(COALESCE(p->'failures', '[]'::jsonb)) LOOP
+    UPDATE reg.assessment_items SET task_state = 'failed', task_error = left(k->>'error', 500) WHERE item_id = (k->>'item_id')::int;
+  END LOOP;
+  RETURN n;
+END $$;

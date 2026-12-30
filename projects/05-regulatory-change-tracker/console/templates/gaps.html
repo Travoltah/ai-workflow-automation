@@ -10,12 +10,13 @@
 <ol class="steps">
   <li class="card">
     <h2>1. Requirement packs</h2>
-    <p class="muted small">Summaries of each law in our own words, by region. Import the packs for the markets you and your AI systems operate in.</p>
+    <p class="muted small">Summaries of each law in our own words, by region. Import the packs for the markets you and your AI systems operate in.
+       Voluntary standards (ISO/IEC 42001, NIST AI RMF) apply in every market once imported; their gaps are best practice, not legal duties.</p>
     <table class="compact">
       <tbody>
       {% for p in packs %}
         <tr>
-          <td><strong>{{ p.title }}</strong> <span class="muted">({{ p.jurisdiction }}, {{ p.requirements|length }} requirements)</span><br>
+          <td><strong>{{ p.title }}</strong> <span class="muted">({{ "voluntary, every market" if p.voluntary else p.jurisdiction }}, {{ p.requirements|length }} requirements)</span><br>
               {% if p.status == "draft" %}<span class="pill warn">draft</span>{% else %}<span class="pill off">needs review</span>{% endif %}
               <span class="muted small">{{ p.note }}</span></td>
           <td class="actions">

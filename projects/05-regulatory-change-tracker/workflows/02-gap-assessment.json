@@ -326,10 +326,128 @@
     },
     {
       "parameters": {
+        "httpMethod": "POST",
+        "path": "reg/gap-tasks",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "b89e352e-60d9-5616-afef-a54899c4c99a",
+      "name": "Create gap tasks",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        700
+      ],
+      "webhookId": "bc5ac2a4-5b1a-5d99-ad23-bbcceedcfbaf"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT reg.get_settings() AS settings, reg.claim_gap_tasks($1::int) AS items",
+        "options": {
+          "queryReplacement": "={{ [ $json.body.assessment_id ] }}"
+        }
+      },
+      "id": "f1615873-57e8-5f45-a8ef-73ed2f4a6efe",
+      "name": "Claim accepted gaps",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        200,
+        700
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "regTrackerPg0001",
+          "name": "Reg Tracker Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// NODE: \"Plan gap tasks\"  (Code node, mode: Run Once for All Items)   · workflow 02, governance gap assessment\n// One Jira task per gap a reviewer accepted, for the owner they named. \"Claim accepted gaps\" has already marked them\n// as being created, so a second call cannot create the same task twice; it returns nothing when Jira is off.\nconst row = $input.first().json;\nconst settings = row.settings;\nconst gaps = row.items || [];\nif (!gaps.length) return [];\nconst base = settings.jiraBaseUrl.replace(/\\/$/, '');\nconst cell = (v) => String(v ?? '').replace(/[{}|]/g, '').replace(/\\r?\\n/g, ' ');\nconst RATING = { gap: 'Gap', no_evidence: 'No evidence', partial: 'Partly met' };\nconst slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');\n\nreturn gaps.map((g) => ({ json: {\n  item_id: g.item_id,\n  url: `${base}/rest/api/2/issue`,\n  body: { fields: {\n    project: { key: settings.jiraProjectKey },\n    issuetype: { name: settings.jiraIssueType },\n    summary: `[Gap][${g.jurisdiction}] ${g.title}: ${g.subject}`.slice(0, 250),\n    labels: ['governance-gap', `jurisdiction-${g.jurisdiction.toLowerCase()}`, `theme-${slug(g.theme)}`],\n    description: [\n      `h3. ${cell(g.title)}`,\n      `${cell(g.framework)}, ${cell(g.ref)} (${g.jurisdiction})${g.source_url ? ` · [source|${g.source_url}]` : ''} · *${RATING[g.rating] || g.rating}* · ${cell(g.subject)}`,\n      '', `*Owner:* ${cell(g.owner) || 'not set'}${g.effort ? ` · *Effort:* ${g.effort}` : ''}`,\n      '', 'h4. What is needed', cell(g.fix),\n      '', 'h4. What the assessment found', cell(g.finding),\n      ...(g.evidence?.length ? ['', 'h4. From your documents (quoted)', ...g.evidence.map((e) => `* _\"${cell(e.quote)}\"_ (${cell(e.title)})`)] : []),\n      ...(g.draft_wording ? ['', 'h4. Draft policy wording', `{quote}${cell(g.draft_wording)}{quote}`] : []),\n      '', 'h4. The requirement (summary, not the legal text)', cell(g.requirement),\n      '', `_Gap assessment #${g.assessment_id}. Accepted by ${cell(g.reviewer)}${g.review_note ? `: ${cell(g.review_note)}` : ''}. Rated by AI, quotes checked by code, reviewed by a person. Not legal advice._`,\n    ].join('\\n'),\n  } },\n} }));\n"
+      },
+      "id": "65d1eab2-d009-55b2-a197-177c4e371a1c",
+      "name": "Plan gap tasks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        400,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "jiraSoftwareCloudApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {}
+      },
+      "id": "e2830427-29d4-56ef-a8b7-9b090b94c0b0",
+      "name": "Create gap Jira task",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        600,
+        700
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "jiraSoftwareCloudApi": {
+          "id": "regTrackerJira001",
+          "name": "Reg Tracker Jira"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// NODE: \"Collect gap task keys\"  (Code node, mode: Run Once for All Items)   · workflow 02, governance gap assessment\n// Pairs each Jira response with its gap. A failed task is recorded with the error, and is tried again next time.\nconst planned = $('Plan gap tasks').all();\nconst keys = [];\nconst failures = [];\n$input.all().forEach((item, i) => {\n  const req = planned[item.pairedItem?.item ?? i]?.json || {};\n  if (item.json.error || !item.json.key) failures.push({ item_id: req.item_id, error: JSON.stringify(item.json.error || item.json).slice(0, 300) });\n  else keys.push({ item_id: req.item_id, jira_key: item.json.key });\n});\nreturn [{ json: { keys, failures } }];\n"
+      },
+      "id": "bb51617c-2e25-5a93-abc3-6d26d2d031d1",
+      "name": "Collect gap task keys",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT reg.record_gap_task_keys($1::jsonb) AS saved",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify($json) ] }}"
+        }
+      },
+      "id": "4186b10d-f46b-59cb-af09-94ece7e38912",
+      "name": "Record gap task keys",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1000,
+        700
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "regTrackerPg0001",
+          "name": "Reg Tracker Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
         "width": 760,
         "height": 380,
         "color": 4,
-        "content": "## Governance gap assessment (phase 4)\nStarted from the setup console (**Gap assessment** page), never on a schedule.\n\n**Code decides, before this workflow runs:** which requirements apply to the organisation and to each AI system in each market (console/gaps.py), and which document passages each call may quote.\n\n**The model** rates each requirement: met, partly met, gap or no evidence, with quotes, a suggested fix and draft policy wording.\n\n**Code checks** every quote word for word against the passages sent. Nothing is rated met without a verified quote.\n\n**A person** accepts or dismisses each gap in the console."
+        "content": "## Governance gap assessment (phase 4)\nStarted from the setup console (**Gap assessment** page), never on a schedule.\n\n**Code decides, before this workflow runs:** which requirements apply to the organisation and to each AI system in each market (console/gaps.py), and which document passages each call may quote.\n\n**The model** rates each requirement: met, partly met, gap or no evidence, with quotes, a suggested fix and draft policy wording.\n\n**Code checks** every quote word for word against the passages sent. Nothing is rated met without a verified quote.\n\n**A person** accepts or dismisses each gap in the console. An accepted gap becomes a Jira task for its owner (lower branch)."
       },
       "id": "96f9545b-9a24-540e-a8d1-b07b6c4a0277",
       "name": "Note: overview",
@@ -493,6 +611,61 @@
         [
           {
             "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create gap tasks": {
+      "main": [
+        [
+          {
+            "node": "Claim accepted gaps",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim accepted gaps": {
+      "main": [
+        [
+          {
+            "node": "Plan gap tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan gap tasks": {
+      "main": [
+        [
+          {
+            "node": "Create gap Jira task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create gap Jira task": {
+      "main": [
+        [
+          {
+            "node": "Collect gap task keys",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect gap task keys": {
+      "main": [
+        [
+          {
+            "node": "Record gap task keys",
             "type": "main",
             "index": 0
           }

@@ -1,0 +1,261 @@
+[
+    {
+        "brief": {
+            "status": "in_force",
+            "binding": "non_binding",
+            "summary": "The EU Digital Compliance Office published new guidelines on transparency obligations for AI chatbots, requiring deployers of AI chatbots in customer service (including financial services) to inform users clearly at the start of each interaction that they are communicating with an AI system, effective from 2 August 2027. Deployers should also maintain a record of each AI system used for customer interactions, including its purpose and the disclosure wording shown to users.",
+            "key_dates": [
+                {
+                    "date": "2026-11-14",
+                    "type": "published",
+                    "quote": "Published 2026-11-14"
+                },
+                {
+                    "date": "2027-08-02",
+                    "type": "effective",
+                    "quote": "The transparency obligations described in these guidelines apply from 2 August 2027."
+                }
+            ],
+            "confidence": "high",
+            "obligations": [
+                {
+                    "text": "Deployers of AI chatbots used in customer service, including in financial services, must ensure that customers are told clearly, at the start of the interaction, that they are communicating with an AI system.",
+                    "quote": "Deployers of AI chatbots used in customer service, including in financial services, must ensure that customers are told clearly, at the start of the interaction, that they are communicating with an AI system.",
+                    "applies_to": "Deployers of AI chatbots used in customer service, including in financial services"
+                },
+                {
+                    "text": "Deployers should keep a record of each AI system used to interact with customers, including its purpose and the wording of the disclosure shown to users.",
+                    "quote": "Deployers should keep a record of each AI system used to interact with customers, including its purpose and the wording of the disclosure shown to users.",
+                    "applies_to": "Deployers of AI chatbots used in customer service"
+                }
+            ],
+            "what_changed": "New guidelines establish transparency obligations for AI chatbots in customer service, including financial services. Deployers must disclose AI interaction at the start of each conversation and keep records of AI systems used, their purpose, and the disclosure wording shown to users. Obligations apply from 2 August 2027.",
+            "instrument_type": "guidance",
+            "affected_controls": [
+                {
+                    "why": "Guidelines require clear disclosure at the start of each interaction that the user is communicating with an AI system, directly aligning with the AI interaction disclosure control.",
+                    "control_id": "AI-TRANSPARENCY"
+                },
+                {
+                    "why": "Guidelines require deployers to keep a record of each AI system used to interact with customers, including its purpose and the wording of the disclosure shown to users, which maps to maintaining an AI system inventory.",
+                    "control_id": "AI-INVENTORY"
+                }
+            ],
+            "recommended_actions": [
+                "Update chatbot conversation flows to include clear AI disclosure at the very start of each interaction.",
+                "Ensure AI inventory (AI-INVENTORY) includes the customer support chatbot with its purpose and the exact disclosure wording shown to users.",
+                "Verify AI-TRANSPARENCY control procedures cover the new disclosure requirement and test implementation before August 2027.",
+                "Monitor for any national transposition or enforcement guidance in EU member states where the company operates."
+            ],
+            "relevance_to_company": "The company operates an AI-powered customer support chatbot for its mobile wallet in the EU and UK. These guidelines apply to deployers of AI chatbots in financial services, requiring clear AI disclosure at interaction start from August 2027 and record-keeping of chatbot systems and disclosure wording. The compliance team must review chatbot disclosure flows and AI inventory controls before the 2027 deadline."
+        },
+        "title": "Guidelines on transparency obligations for AI chatbots",
+        "change_id": 2,
+        "jurisdiction": "EU"
+    },
+    {
+        "brief": {
+            "status": "amended",
+            "binding": "non_binding",
+            "summary": "The EU Digital Compliance Office has amended its guidance on personal data breach notification. The key changes are a reduction of the notification deadline from 72 hours to 48 hours (effective 1 March 2027) and a new requirement for controllers to maintain an internal register of all personal data breaches, including those not notified to the supervisory authority.",
+            "key_dates": [
+                {
+                    "date": "2027-03-01",
+                    "type": "effective",
+                    "quote": "From 1 March 2027, a controller must notify a personal data breach to the supervisory authority without undue delay and in any event within 48 hours of becoming aware of it, unless the breach is unlikely to result in a risk to people."
+                }
+            ],
+            "confidence": "high",
+            "obligations": [
+                {
+                    "text": "Notify a personal data breach to the supervisory authority without undue delay and in any event within 48 hours of becoming aware of it, unless the breach is unlikely to result in a risk to people.",
+                    "quote": "From 1 March 2027, a controller must notify a personal data breach to the supervisory authority without undue delay and in any event within 48 hours of becoming aware of it, unless the breach is unlikely to result in a risk to people.",
+                    "applies_to": "controllers"
+                },
+                {
+                    "text": "Where the breach is likely to result in a high risk, inform the affected people without undue delay.",
+                    "quote": "Where the breach is likely to result in a high risk, the controller must also inform the affected people without undue delay.",
+                    "applies_to": "controllers"
+                },
+                {
+                    "text": "Keep an internal register of all personal data breaches, including breaches that were not notified, with the facts, the effects and the remedial action taken.",
+                    "quote": "Controllers must keep an internal register of all personal data breaches, including breaches that were not notified, with the facts, the effects and the remedial action taken.",
+                    "applies_to": "controllers"
+                }
+            ],
+            "what_changed": "The notification deadline for personal data breaches has been shortened from \"within 72 hours\" to \"within 48 hours\" effective 1 March 2027. Additionally, a new obligation requires controllers to keep an internal register of all breaches, including non-notified ones, documenting the facts, effects, and remedial action taken.",
+            "instrument_type": "guidance",
+            "affected_controls": [
+                {
+                    "why": "The breach notification procedure must be updated to meet the new 48-hour deadline and to assess high-risk breaches for individual notification.",
+                    "control_id": "BREACH-NOTIFY"
+                },
+                {
+                    "why": "A new requirement to maintain an internal register of all breaches, including non-notified ones, directly impacts the breach logging control.",
+                    "control_id": "BREACH-LOG"
+                }
+            ],
+            "recommended_actions": [
+                "Update breach notification procedures to reflect the 48-hour deadline.",
+                "Implement or enhance the internal breach register to capture all breaches with required details.",
+                "Train incident response teams on the new timeline and documentation requirements.",
+                "Align breach assessment criteria with the \"high risk\" threshold for individual notification."
+            ],
+            "relevance_to_company": "The company operates a mobile wallet in the EU processing personal, financial, and biometric data. It must revise its incident response plan to meet the 48-hour notification window and implement a comprehensive breach register covering all incidents, which will affect its breach management workflows and compliance evidence."
+        },
+        "title": "Guidance: personal data breach notification",
+        "change_id": 3,
+        "jurisdiction": "EU"
+    },
+    {
+        "brief": {
+            "status": "in_force",
+            "binding": "binding",
+            "summary": "Zimbabwe's Data Protection Office published a notice requiring all data controllers processing personal information of Zimbabwean data subjects to hold a valid data controller licence, with a 31 March 2027 deadline for applications. Cross-border transfers of personal information outside Zimbabwe require either an adequacy demonstration or prior authorisation from the Authority.",
+            "key_dates": [
+                {
+                    "date": "2026-11-14",
+                    "type": "published",
+                    "quote": "Published 2026-11-14"
+                },
+                {
+                    "date": "2027-03-31",
+                    "type": "compliance_deadline",
+                    "quote": "Data controllers that do not yet hold a licence must apply for a licence by 31 March 2027."
+                }
+            ],
+            "confidence": "high",
+            "obligations": [
+                {
+                    "text": "All data controllers processing personal information of data subjects in Zimbabwe must hold a valid data controller licence issued by the Data Protection Authority.",
+                    "quote": "All data controllers processing personal information of data subjects in Zimbabwe must hold a valid data controller licence issued by the Data Protection Authority.",
+                    "applies_to": "All data controllers processing personal information of data subjects in Zimbabwe"
+                },
+                {
+                    "text": "Data controllers that do not yet hold a licence must apply for a licence by 31 March 2027.",
+                    "quote": "Data controllers that do not yet hold a licence must apply for a licence by 31 March 2027.",
+                    "applies_to": "Data controllers that do not yet hold a licence"
+                },
+                {
+                    "text": "Transfers of personal information outside Zimbabwe require the data controller to show that the receiving country provides an adequate level of protection, or to obtain prior authorisation from the Authority.",
+                    "quote": "Transfers of personal information outside Zimbabwe require the data controller to show that the receiving country provides an adequate level of protection, or to obtain prior authorisation from the Authority.",
+                    "applies_to": "Data controllers transferring personal information outside Zimbabwe"
+                }
+            ],
+            "what_changed": "New notice establishing mandatory licensing for data controllers and setting rules for cross-border personal information transfers, including a 31 March 2027 application deadline and adequacy/authorisation requirements for international transfers.",
+            "instrument_type": "notice",
+            "affected_controls": [
+                {
+                    "why": "The notice mandates that all data controllers hold a valid data controller licence issued by the Data Protection Authority, with a 31 March 2027 application deadline.",
+                    "control_id": "DPA-REGISTRATION"
+                },
+                {
+                    "why": "The notice requires data controllers to demonstrate adequacy of the receiving country or obtain prior authorisation from the Authority for any transfer of personal information outside Zimbabwe.",
+                    "control_id": "CROSS-BORDER"
+                },
+                {
+                    "why": "Maintaining up-to-date records of processing activities will be necessary to support the licence application and to document cross-border transfer mechanisms and adequacy assessments.",
+                    "control_id": "RECORDS-OF-PROCESSING"
+                },
+                {
+                    "why": "The privacy notice may need updating to reflect the company's licensing status and the legal basis for cross-border transfers to South Africa, UK, EU, and planned US/Australia operations.",
+                    "control_id": "PRIVACY-NOTICE"
+                }
+            ],
+            "recommended_actions": [
+                "Apply for a Zimbabwe data controller licence before 31 March 2027.",
+                "Map all cross-border personal data flows from Zimbabwe to South Africa, UK, EU, US, and Australia.",
+                "Assess adequacy of each receiving jurisdiction or prepare prior authorisation requests for the Authority.",
+                "Update records of processing activities and privacy notices to reflect licensing status and transfer mechanisms."
+            ],
+            "relevance_to_company": "The company operates a mobile wallet in Zimbabwe processing personal, financial, and biometric data, making it a data controller subject to the licensing requirement with a 31 March 2027 deadline. Its cross-border transfers to South Africa, UK, EU, and planned US/Australia expansions must each meet adequacy or prior authorisation requirements."
+        },
+        "title": "Notice: licensing of data controllers and cross-border transfers",
+        "change_id": 4,
+        "jurisdiction": "ZW"
+    },
+    {
+        "brief": {
+            "status": "consultation",
+            "binding": "non_binding",
+            "summary": "The UK Data Standards Authority has opened a consultation on draft guidance for organisations using facial recognition or other biometric data to verify customer identity. The draft proposes three key requirements: completing a data protection impact assessment before deployment, offering a non-biometric alternative verification method, and deleting biometric templates after the identity check unless the customer gives explicit consent to retain them. The consultation closes on 28 February 2027.",
+            "key_dates": [
+                {
+                    "date": "2026-11-15",
+                    "type": "published",
+                    "quote": "Published 2026-11-15"
+                },
+                {
+                    "date": "2027-02-28",
+                    "type": "comment_deadline",
+                    "quote": "The consultation closes on 28 February 2027."
+                }
+            ],
+            "confidence": "high",
+            "obligations": [
+                {
+                    "text": "Complete a data protection impact assessment before using biometric identity checks",
+                    "quote": "organisations must complete a data protection impact assessment before using biometric identity checks",
+                    "applies_to": "organisations that use facial recognition or other biometric data to verify the identity of customers"
+                },
+                {
+                    "text": "Offer customers an alternative method of verification that does not use biometric data",
+                    "quote": "must offer customers an alternative method of verification that does not use biometric data",
+                    "applies_to": "organisations that use facial recognition or other biometric data to verify the identity of customers"
+                },
+                {
+                    "text": "Delete biometric templates once the identity check is complete unless the customer has given explicit consent to keep them",
+                    "quote": "biometric templates must be deleted once the identity check is complete, unless the customer has given explicit consent to keep them",
+                    "applies_to": "organisations that use facial recognition or other biometric data to verify the identity of customers"
+                }
+            ],
+            "what_changed": "New consultation published on 2026-11-15 proposing draft guidance on biometric identity checks. No prior version exists as this is a new publication.",
+            "instrument_type": "consultation",
+            "affected_controls": [
+                {
+                    "why": "Draft guidance explicitly proposes that organisations must complete a data protection impact assessment before using biometric identity checks",
+                    "control_id": "DPIA"
+                },
+                {
+                    "why": "Draft guidance covers collection, use and deletion of biometric templates, requiring lawful basis and deletion on schedule",
+                    "control_id": "BIOMETRIC-DATA"
+                },
+                {
+                    "why": "Draft guidance proposes biometric templates must be deleted once the identity check is complete unless explicit consent to retain",
+                    "control_id": "DATA-RETENTION"
+                },
+                {
+                    "why": "Draft guidance requires explicit consent to keep biometric templates after identity check, implying consent capture, recording and withdrawal",
+                    "control_id": "CONSENT-MGMT"
+                },
+                {
+                    "why": "Draft guidance requires offering an alternative verification method that does not use biometric data during onboarding",
+                    "control_id": "KYC-IDV"
+                },
+                {
+                    "why": "Organisations will need to inform customers about biometric processing, alternatives, retention and consent options",
+                    "control_id": "PRIVACY-NOTICE"
+                },
+                {
+                    "why": "Face-match identity checks use AI; the DPIA requirement and biometric processing trigger AI risk assessment before deployment",
+                    "control_id": "AI-RISK-ASSESS"
+                },
+                {
+                    "why": "Biometric identity verification is a processing activity that must be recorded with legal basis, retention and data categories",
+                    "control_id": "RECORDS-OF-PROCESSING"
+                }
+            ],
+            "recommended_actions": [
+                "Review current UK biometric identity verification flow against the three proposed requirements",
+                "Prepare DPIA for biometric identity checks if not already completed",
+                "Design and test a non-biometric alternative verification method for UK customers",
+                "Implement automatic deletion of biometric templates post-verification with consent-based retention option",
+                "Submit consultation response by 2027-02-28 highlighting operational impacts and feasibility"
+            ],
+            "relevance_to_company": "The company uses face-match biometric identity checks in the UK and other markets. This consultation proposes requirements that would directly affect UK operations (DPIA, alternative verification, template deletion, explicit consent) and signals regulatory expectations for planned US and Australia entry."
+        },
+        "title": "Consultation: use of biometric data in customer identity checks",
+        "change_id": 6,
+        "jurisdiction": "UK"
+    }
+]

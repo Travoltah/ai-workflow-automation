@@ -1,6 +1,9 @@
 [
   {"id": "eu-ai-act", "file": "eu-ai-act.json"},
   {"id": "gdpr", "file": "gdpr.json"},
+  {"id": "uk-data-protection", "file": "uk-data-protection.json"},
   {"id": "za-popia", "file": "za-popia.json"},
-  {"id": "zw-cdpa", "file": "zw-cdpa.json"}
+  {"id": "zw-cdpa", "file": "zw-cdpa.json"},
+  {"id": "iso-42001", "file": "iso-42001.json", "voluntary": true},
+  {"id": "nist-ai-rmf", "file": "nist-ai-rmf.json", "voluntary": true}
 ]

@@ -65,11 +65,12 @@ That's the whole loop: detect, screen, brief, check, review, assign.
 
 The second half of the tracker assesses an organisation's own documents against the laws that apply to it.
 
-1. In the console, open **Gap assessment** and click **Load the demo set**. This loads the fictional Contoso Pay: six AI systems used across the EU, the UK, South Africa and Zimbabwe, two policies and a DPIA, plus the requirement packs (EU AI Act, GDPR, POPIA, Zimbabwe CDPA).
-2. Click **Review what applies and start an assessment**. Each AI system shows the requirements that apply to it **in the markets where it is used**, with the reason. For example, the CV screener is used only in Zimbabwe, so no EU requirement applies to it, and the UK is flagged because no pack covers it yet.
+1. In the console, open **Gap assessment** and click **Load the demo set**. This loads the fictional Contoso Pay: six AI systems used across the EU, the UK, South Africa and Zimbabwe, two policies and a DPIA, plus the law packs (EU AI Act, GDPR, UK GDPR and DPA 2018, POPIA, Zimbabwe CDPA). The voluntary standards (ISO/IEC 42001, NIST AI RMF) are not loaded; import them on the same page if you want them, and they apply in every market.
+2. Click **Review what applies and start an assessment**. Each AI system shows the requirements that apply to it **in the markets where it is used**, with the reason. For example, the CV screener is used only in Zimbabwe, so no EU or UK requirement applies to it.
 3. Click **Start the assessment**. In about a minute you get a gap register: each requirement rated **Met**, **Partly met**, **Gap** or **No evidence**, with quotes from the documents, a suggested fix and draft policy wording.
 4. Open **By theme** to see gaps one action can close across several laws, such as the breach deadline (Zimbabwe 24 hours, EU 72 hours: meet 24).
-5. Accept or dismiss a few gaps, then open **Report ↗**.
+5. Accept a few gaps (name an owner if you like) and dismiss one with a reason. Each accepted gap becomes a task in the mock Jira, and its key appears on the gap. Then open **Report ↗**.
+6. To see it stay current: in the **Review queue ↗**, approve a change such as the EU breach guidance. Back on the assessment, **Since this assessment** lists the requirements it is about. Click **Update**: only those are re-checked, and everything else, decisions and Jira tasks included, is carried over.
 
 For your own organisation, upload your AI inventory (download the template on the **AI inventory** page) and your policies (Word, PDF or Markdown). The relevant passages are sent to your AI provider when you assess, so check that's allowed for those documents first.
 

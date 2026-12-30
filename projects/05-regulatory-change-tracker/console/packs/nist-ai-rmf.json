@@ -1,0 +1,76 @@
+{
+  "id": "nist-ai-rmf",
+  "title": "NIST AI RMF (voluntary)",
+  "jurisdiction": "INTL",
+  "framework": "NIST AI RMF 1.0 (NIST AI 100-1)",
+  "source_url": "https://www.nist.gov/itl/ai-risk-management-framework",
+  "status": "needs_review",
+  "written_on": "2026-12-29",
+  "note": "The US framework for managing AI risk, voluntary and used internationally, applied in every market. Summaries in our own words at the level of categories (Govern, Map, Measure, Manage). Gaps here are best practice, not legal requirements.",
+  "requirements": [
+    {
+      "id": "NIST-GV-1.1-LEGAL", "ref": "GOVERN 1.1", "scope": "organisation", "theme": "ai-governance", "severity": "best_practice",
+      "title": "Legal requirements for AI identified",
+      "requirement": "The legal and regulatory requirements that apply to the organisation's AI systems are identified, documented and kept up to date.",
+      "evidence": "A process to identify and track the laws that apply to AI systems, in each market.",
+      "applies_if": {}, "effective_from": null,
+      "keywords": ["legal", "regulatory", "law", "compliance with", "markets"]
+    },
+    {
+      "id": "NIST-GV-1.6-INVENTORY", "ref": "GOVERN 1.6", "scope": "organisation", "theme": "risk-classification", "severity": "best_practice",
+      "title": "AI system inventory",
+      "requirement": "An inventory of AI systems is kept, with purpose, owner, data, risk level and status, and resources follow risk priorities.",
+      "evidence": "A maintained AI inventory with owners and risk levels.",
+      "applies_if": {}, "effective_from": null,
+      "keywords": ["inventory", "register", "owner", "risk classification", "risk level"]
+    },
+    {
+      "id": "NIST-GV-1.7-RETIRE", "ref": "GOVERN 1.7", "scope": "organisation", "theme": "ai-governance", "severity": "best_practice",
+      "title": "Retiring AI systems",
+      "requirement": "AI systems are decommissioned safely, following a documented process that does not raise risk or undermine trust.",
+      "evidence": "A process for retiring or decommissioning AI systems.",
+      "applies_if": {}, "effective_from": null,
+      "keywords": ["decommission", "retire", "retirement", "end of life", "withdraw"]
+    },
+    {
+      "id": "NIST-GV-5-FEEDBACK", "ref": "GOVERN 5", "scope": "organisation", "theme": "ai-monitoring", "severity": "best_practice",
+      "title": "Feedback from affected people",
+      "requirement": "Feedback from people and groups affected by AI systems is collected and used in decisions about those systems.",
+      "evidence": "A channel for affected people's feedback on AI systems, and its use in reviews.",
+      "applies_if": {}, "effective_from": null,
+      "keywords": ["feedback", "complaints", "affected people", "customers", "survey"]
+    },
+    {
+      "id": "NIST-MP-1-CONTEXT", "ref": "MAP 1", "scope": "system", "theme": "risk-classification", "severity": "best_practice",
+      "title": "Context of use documented",
+      "requirement": "The AI system's intended purpose, context of use, users, affected people, legal requirements and limits are documented.",
+      "evidence": "A description of this system's purpose, users, affected people and limits.",
+      "applies_if": {}, "effective_from": null,
+      "keywords": ["purpose", "intended use", "context", "limits", "affected"]
+    },
+    {
+      "id": "NIST-MS-2-TESTING", "ref": "MEASURE 2", "scope": "system", "theme": "data-quality", "severity": "best_practice",
+      "title": "Trustworthiness testing",
+      "requirement": "The AI system is tested for validity, reliability, safety, security, explainability, privacy, fairness and bias before and during use, and the results are documented.",
+      "evidence": "Test results for this system, including fairness or bias testing.",
+      "applies_if": {}, "effective_from": null,
+      "keywords": ["tested", "testing", "bias", "fairness", "accuracy", "validation"]
+    },
+    {
+      "id": "NIST-MG-2-OVERRIDE", "ref": "MANAGE 2.4", "scope": "system", "theme": "human-oversight", "severity": "best_practice",
+      "title": "Override, disengage or deactivate",
+      "requirement": "There is a way to override, disengage or deactivate the AI system when its performance or outcomes are not as intended, and someone is responsible for using it.",
+      "evidence": "A documented way to override or switch off this system, and who can do it.",
+      "applies_if": {}, "effective_from": null,
+      "keywords": ["override", "switch off", "deactivate", "disengage", "human review", "stop"]
+    },
+    {
+      "id": "NIST-MG-4-INCIDENTS", "ref": "MANAGE 4", "scope": "organisation", "theme": "incident-reporting", "severity": "best_practice",
+      "title": "Monitoring and incident response for AI",
+      "requirement": "Deployed AI systems are monitored, and incidents and errors are responded to, recovered from and communicated to the people affected.",
+      "evidence": "Monitoring of AI systems in use and an AI incident process that includes telling those affected.",
+      "applies_if": {}, "effective_from": null,
+      "keywords": ["monitor", "incident", "errors", "drift", "performance", "communicat"]
+    }
+  ]
+}

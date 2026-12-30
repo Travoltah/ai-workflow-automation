@@ -96,7 +96,37 @@ def test_nothing_applies_before_it_takes_effect():
 
 
 def test_markets_without_a_pack_are_reported():
-    assert gaps.uncovered_markets(gaps.load_packs(), demo_systems(), PROFILE_MARKETS) == ["UK"]
+    packs = gaps.load_packs()
+    assert gaps.uncovered_markets(packs, demo_systems(), PROFILE_MARKETS) == []
+    without_uk = [p for p in packs if p["jurisdiction"] != "UK"]
+    assert gaps.uncovered_markets(without_uk, demo_systems(), PROFILE_MARKETS) == ["UK"]
+    # a voluntary standard covers no market's law
+    voluntary = [p for p in packs if p["voluntary"]]
+    assert {p["jurisdiction"] for p in voluntary} == {gaps.INTL}
+    assert gaps.uncovered_markets(voluntary, demo_systems(), PROFILE_MARKETS) == ["EU", "UK", "ZA", "ZW"]
+
+
+def test_uk_requirements_follow_where_systems_are_used():
+    a = applies(gaps.applicability(requirements(), demo_systems(), PROFILE_MARKETS, AS_OF))
+    assert ("UK-22-ADM", "CS-CREDIT") in a and ("UK-22-ADM", "FRAUD-TX") not in a
+    assert ("UK-9-SPECIAL", "KYC-FACE") in a
+    assert ("UK-13-14-NOTICE", "MKT-GEN") not in a             # used in the UK, but no personal data
+    assert ("UK-13-14-NOTICE", "HR-CV") not in a               # personal data, but used only in Zimbabwe
+    assert ("UK-FEE", None) in a and ("UK-37-DPO", None) in a  # KYC-FACE in the UK uses biometric data
+
+
+def test_voluntary_standards_apply_in_every_market_and_rank_below_law():
+    rows = gaps.applicability(requirements(), demo_systems(), PROFILE_MARKETS, AS_OF)
+    a = applies(rows)
+    # HR-CV is used only in Zimbabwe and MKT-GEN only in the UK and South Africa: a voluntary standard still covers them
+    assert {("ISO42001-A5-IMPACT", c) for c in ("HR-CV", "MKT-GEN", "CS-CREDIT")} <= a
+    assert ("ISO42001-5-POLICY", None) in a and ("NIST-GV-1.6-INVENTORY", None) in a
+    assert ("ISO42001-A7-DATA", "FRAUD-TX") not in a           # a deployer of a vendor model does not prepare its data
+    reason = next(r["reason"] for r in rows if (r["req_id"], r["system_code"]) == ("NIST-MG-2-OVERRIDE", "HR-CV"))
+    assert "voluntary" in reason
+    reqs = {r["req_id"]: r for r in requirements()}
+    credit = demo_systems()[0]
+    assert gaps.priority({"rating": "gap"}, reqs["UK-22-ADM"], credit)[1] > gaps.priority({"rating": "gap"}, reqs["NIST-MG-2-OVERRIDE"], credit)[1]
 
 
 def test_passages_keep_document_text_word_for_word():
@@ -177,3 +207,17 @@ def test_word_documents_keep_headings_and_tables():
     assert any(p["section"] == "Breaches" and "24 hours" in p["text"] for p in passages)
     with pytest.raises(ValueError):
         gaps.extract_text("notes.xlsx", b"not supported")
+
+
+def test_an_approved_law_change_reopens_only_the_requirements_it_is_about():
+    briefs = {b["change_id"]: b for b in json.loads((Path(__file__).parent / "fixtures" / "briefs.json").read_text(encoding="utf-8"))}
+    reqs = requirements()
+    hit = lambda cid: [m["req_id"] for m in gaps.affected_requirements(briefs[cid]["jurisdiction"], briefs[cid]["title"], briefs[cid]["brief"], reqs)]
+    # EU chatbot transparency guidelines: telling people they are talking to AI (and telling people about high-risk AI).
+    assert hit(2)[0] == "EUAIA-50-1-INTERACT" and set(hit(2)) <= {"EUAIA-50-1-INTERACT", "EUAIA-26-INFORM"}
+    # EU breach guidance (72 -> 48 hours): GDPR breach notification only, not every requirement that mentions "inform".
+    assert hit(3) == ["GDPR-33-34-BREACH"]
+    # Zimbabwe licensing and transfers notice: the two Zimbabwe requirements it is about, nothing in other markets.
+    assert set(hit(4)) == {"ZW-TRANSFER", "ZW-LICENCE"}
+    match = gaps.affected_requirements("ZW", briefs[4]["title"], briefs[4]["brief"], reqs)
+    assert "cross-border" in next(m for m in match if m["req_id"] == "ZW-TRANSFER")["words"]

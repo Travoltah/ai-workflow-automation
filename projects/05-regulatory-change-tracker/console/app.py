@@ -464,8 +464,9 @@ def gaps_packs(request: Request, pack: str = Form(...), action: str = Form("impo
     packs = {p["id"]: p for p in gaps.load_packs()}
     with db() as conn:
         if pack == "all":
-            n = sum(gaps_db.import_pack(conn, p, request.state.user) for p in packs.values())
-            return back("/gaps", ok=f"Imported {len(packs)} packs ({n} requirements).")
+            laws = [p for p in packs.values() if not p["voluntary"]]
+            n = sum(gaps_db.import_pack(conn, p, request.state.user) for p in laws)
+            return back("/gaps", ok=f"Imported {len(laws)} law packs ({n} requirements).")
         if pack not in packs:
             return back("/gaps", err="Unknown pack.")
         if action == "remove":
@@ -661,8 +662,16 @@ def gaps_assessment(request: Request, aid: int, view: str = "gaps"):
         view = "gaps" if view != "themes" else view
         shown = [i for i in rows if i["rating"] in gaps.OPEN_RATINGS or i["status"] == "error"]
     themes = gaps.crosswalk(rows, reqs) if view == "themes" else []
+    with db() as conn:
+        latest = gaps_db.latest_in_chain(conn, aid)
+        since = gaps_db.law_changes_since(conn, a) if a["status"] == "done" and latest else []
+        changed = gaps_db.inputs_changed(conn, a) if a["status"] == "done" and latest else []
+        tasks = gaps_db.tasks_outstanding(conn, aid)
+        newer = conn.execute("SELECT assessment_id FROM reg.assessments WHERE based_on = %s ORDER BY 1 DESC LIMIT 1", (aid,)).fetchone()
+    counts["carried"] = sum(1 for i in rows if i["carried_from"])
     return page(request, "gap_assessment.html", a=a, items=shown, counts=counts, view=view, themes=themes,
-                ratings=gaps.RATINGS, theme_labels=gaps.THEMES, running=assess_state.get(aid, False))
+                ratings=gaps.RATINGS, theme_labels=gaps.THEMES, running=assess_state.get(aid, False),
+                since=since, changed=changed, tasks=tasks, newer=newer)
 
 
 @app.post("/gaps/assessments/{aid}/retry")
@@ -673,16 +682,57 @@ def gaps_retry(request: Request, aid: int):
     return back(f"/gaps/assessments/{aid}", ok=f"Retrying {n} failed call(s). Everything already assessed is kept.")
 
 
+def _tasks_in_background(assessment_id: int) -> None:
+    """Asks workflow 02 to create Jira tasks for the accepted gaps that have none yet. It answers at once; the keys (or the
+    error) are written to the database, and the assessment page shows them."""
+    try:
+        httpx.post(f"{cfg.n8n_internal_url}/webhook/reg/gap-tasks", json={"assessment_id": assessment_id}, timeout=30)
+    except Exception:
+        pass                                            # the page offers "Create the missing Jira tasks" again
+
+
 @app.post("/gaps/items/{item_id}/decide")
 def gaps_decide(request: Request, item_id: int, decision: str = Form(...), fix: str = Form(""), note: str = Form(""),
-                aid: int = Form(...), view: str = Form("gaps")):
+                owner: str = Form(""), aid: int = Form(...), view: str = Form("gaps")):
     if decision == "dismissed" and not note.strip():
         return back(f"/gaps/assessments/{aid}?view={view}#item-{item_id}", err="Say why you are dismissing this gap: the note goes in the audit trail.")
     with db() as conn:
-        ok = gaps_db.decide(conn, item_id, decision, fix, note, request.state.user)
+        ok = gaps_db.decide(conn, item_id, decision, fix, note, request.state.user, owner)
     if not ok:
         return back(f"/gaps/assessments/{aid}?view={view}", err="That item cannot be decided yet.")
+    if decision == "accepted":
+        threading.Thread(target=_tasks_in_background, args=(aid,), daemon=True).start()
     return RedirectResponse(f"/gaps/assessments/{aid}?view={quote(view)}#item-{item_id}", status_code=303)
+
+
+@app.post("/gaps/assessments/{aid}/tasks")
+def gaps_tasks(request: Request, aid: int):
+    threading.Thread(target=_tasks_in_background, args=(aid,), daemon=True).start()
+    return back(f"/gaps/assessments/{aid}", ok="Creating the missing Jira tasks. Refresh in a few seconds to see their keys.")
+
+
+@app.post("/gaps/assessments/{aid}/update")
+async def gaps_update(request: Request, aid: int):
+    """Re-checks the requirements the person ticked (those approved law changes are about) and anything new; carries the rest."""
+    form = await request.form()
+    wanted = {str(v) for v in form.getlist("req")}
+    with db() as conn:
+        a = gaps_db.assessment(conn, aid)
+        if a is None or a["status"] != "done" or not gaps_db.latest_in_chain(conn, aid):
+            return back(f"/gaps/assessments/{aid}", err="Only the latest finished assessment can be updated.")
+        reasons: dict[str, str] = {}
+        for c in gaps_db.law_changes_since(conn, a):
+            for m in c["matches"]:
+                if m["req_id"] in wanted and m["req_id"] not in reasons:
+                    reasons[m["req_id"]] = (f"law change approved {c['reviewed_at']:%Y-%m-%d}: {c['title']} ({c['jurisdiction']}), "
+                                            f"about {', '.join(m['words'])}")
+        try:
+            new = gaps_db.create_update(conn, aid, reasons, request.state.user)
+        except ValueError as e:
+            return back(f"/gaps/assessments/{aid}", err=str(e))
+    _launch(new)
+    return back(f"/gaps/assessments/{new}", ok=f"Update started from assessment #{aid}: only the affected and new requirements go to the AI; "
+                                               "everything else, decisions and Jira tasks included, is carried over.")
 
 
 def _report_ctx(conn, aid: int) -> dict | None:
@@ -712,13 +762,15 @@ def gaps_export(aid: int):
     out = _io.StringIO()
     w = _csv.writer(out)
     w.writerow(["priority", "rating", "decision", "subject", "jurisdiction", "framework", "ref", "requirement", "finding", "evidence",
-                "suggested_fix", "draft_wording", "effort", "why_it_applies", "check", "reviewer", "review_note"])
+                "suggested_fix", "draft_wording", "effort", "why_it_applies", "check", "reviewer", "review_note", "owner", "jira_key",
+                "carried_from"])
     with db() as conn:
         for i in gaps_db.items(conn, aid):
             w.writerow([i["priority"] or "", i["rating"] or i["status"], i["decision"], i["subject_label"], i["jurisdiction"], i["framework"],
                         i["ref"], i["title"], i["finding"] or "", " | ".join(f"[{e['title']}] {e['quote']}" for e in i["evidence"]),
                         i["fix_edited"] or i["suggested_fix"] or "", i["draft_wording"] or "", i["effort"] or "", i["reason"],
-                        "; ".join(i["verification"].get("removed", [])), i["reviewer"] or "", i["review_note"] or ""])
+                        "; ".join(i["verification"].get("removed", [])), i["reviewer"] or "", i["review_note"] or "",
+                        i["owner"] or "", i["jira_key"] or "", i["carried_from"] or ""])
     return Response(out.getvalue(), media_type="text/csv",
                     headers={"Content-Disposition": f'attachment; filename="gap-assessment-{aid}.csv"'})
 
@@ -731,7 +783,9 @@ def gaps_json(aid: int):
             return Response('{"error": "not found"}', status_code=404, media_type="application/json")
         rows = gaps_db.items(conn, aid)
     keep = ("item_id", "req_id", "system_code", "subject_label", "jurisdiction", "rating", "status", "decision", "priority",
-            "finding", "evidence", "suggested_fix", "draft_wording", "effort", "verification", "reason")
-    body = {"assessment": {k: a[k] for k in ("assessment_id", "status", "provider", "model", "usage", "error", "progress", "snapshot")},
+            "finding", "evidence", "suggested_fix", "draft_wording", "effort", "verification", "reason", "owner", "jira_key",
+            "task_state", "task_error", "carried_from", "recheck_reason", "previous")
+    body = {"assessment": {k: a[k] for k in ("assessment_id", "status", "provider", "model", "usage", "error", "progress", "snapshot",
+                                             "based_on", "kind")},
             "items": [{k: i[k] for k in keep} for i in rows]}
     return Response(json.dumps(body, default=str), media_type="application/json")

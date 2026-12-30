@@ -124,7 +124,7 @@ def delete_document(conn, doc_id: int, who: str) -> bool:
 
 # ── the demo set (fictional Contoso Pay) ────────────────────────────────────
 def load_demo(conn, who: str) -> dict:
-    """Loads the fictional inventory and documents with planted gaps, and imports every pack."""
+    """Loads the fictional inventory and documents with planted gaps, and imports every law pack (not the voluntary standards)."""
     rows, errors = gaps.parse_inventory((DEMO / "inventory.csv").read_text(encoding="utf-8"), known_markets(conn))
     if errors:
         raise ValueError("; ".join(errors))
@@ -138,6 +138,8 @@ def load_demo(conn, who: str) -> dict:
             docs += 1
     packs = 0
     for p in gaps.load_packs():
+        if p["voluntary"]:                               # ISO 42001 and NIST AI RMF are opt-in, not part of the demo
+            continue
         import_pack(conn, p, who)
         packs += 1
     return {"systems": len(rows), "documents": docs, "packs": packs}
@@ -181,9 +183,11 @@ def create_assessment(conn, selected: set[tuple[str, str | None]], who: str) -> 
         raise ValueError("Select at least one requirement that applies.")
     docs = documents(conn, with_text=True)
     batches = gaps.build_batches(chosen, ctx["requirements"], ctx["systems"], docs, ctx["profile"])
+    excluded = [[r["req_id"], r["system_code"]] for r in ctx["rows"]
+                if r["status"] == "applies" and (r["req_id"], r["system_code"]) not in selected]
     snapshot = {"systems": sorted(ctx["systems"]), "documents": [{"doc_id": d["doc_id"], "title": d["title"], "sha256": d["sha256"]} for d in docs],
                 "packs": sorted(imported_packs(conn)), "uncovered_markets": ctx["uncovered"],
-                "excluded": len([r for r in ctx["rows"] if r["status"] == "applies"]) - len(chosen)}
+                "excluded": len(excluded), "excluded_pairs": excluded}
     with conn.transaction():
         aid = conn.execute("INSERT INTO reg.assessments (started_by, as_of, snapshot) VALUES (%s, %s, %s) RETURNING assessment_id",
                            (who, ctx["as_of"], Jsonb(snapshot))).fetchone()["assessment_id"]
@@ -195,9 +199,10 @@ def create_assessment(conn, selected: set[tuple[str, str | None]], who: str) -> 
                 (aid, system["system_id"] if system else None, Jsonb(b["subject"]), b["req_ids"], Jsonb(b["passages"]))).fetchone()["batch_id"]
             for it in b["items"]:
                 conn.execute(
-                    """INSERT INTO reg.assessment_items (assessment_id, batch_id, req_id, system_id, subject_label, reason)
-                       VALUES (%s, %s, %s, %s, %s, %s)""",
-                    (aid, bid, it["req_id"], system["system_id"] if system else None, subject_label(system), it["reason"]))
+                    """INSERT INTO reg.assessment_items (assessment_id, batch_id, req_id, system_id, subject_label, reason, owner)
+                       VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+                    (aid, bid, it["req_id"], system["system_id"] if system else None, subject_label(system), it["reason"],
+                     (system or {}).get("owner") or None))
         store.log(conn, who, "gap assessment", f"created assessment #{aid}",
                   {"items": len(chosen), "calls": len(batches), "excluded": snapshot["excluded"]})
     return aid
@@ -260,14 +265,137 @@ def items(conn, assessment_id: int) -> list[dict]:
     return rows
 
 
-def decide(conn, item_id: int, decision: str, fix: str, note: str, who: str) -> bool:
+def decide(conn, item_id: int, decision: str, fix: str, note: str, who: str, owner: str = "") -> bool:
     if decision not in ("accepted", "dismissed", "open"):
         return False
     row = conn.execute("""UPDATE reg.assessment_items SET decision = %s, fix_edited = NULLIF(%s, ''), review_note = NULLIF(%s, ''),
-                              reviewer = %s, decided_at = now()
+                              owner = COALESCE(NULLIF(%s, ''), owner), reviewer = %s, decided_at = now()
                           WHERE item_id = %s AND status <> 'pending' RETURNING assessment_id, req_id, subject_label""",
-                       (decision, fix.strip(), note.strip(), who, item_id)).fetchone()
+                       (decision, fix.strip(), note.strip(), " ".join(owner.split()), who, item_id)).fetchone()
     if row:
         store.log(conn, who, "gap assessment", f"{decision} {row['req_id']} for {row['subject_label']}",
                   {"assessment_id": row["assessment_id"], "item_id": item_id})
     return bool(row)
+
+
+# ── Jira tasks for accepted gaps ────────────────────────────────────────────
+def tasks_outstanding(conn, assessment_id: int) -> dict:
+    return conn.execute("""SELECT count(*) FILTER (WHERE jira_key IS NULL AND task_state IS DISTINCT FROM 'creating') AS missing,
+                                  count(*) FILTER (WHERE task_state = 'failed') AS failed,
+                                  count(*) FILTER (WHERE jira_key IS NOT NULL) AS created
+                           FROM reg.assessment_items WHERE assessment_id = %s AND decision = 'accepted'""", (assessment_id,)).fetchone()
+
+
+# ── staying current ─────────────────────────────────────────────────────────
+def latest_in_chain(conn, assessment_id: int) -> bool:
+    """True when no later update has been made from this assessment."""
+    return conn.execute("SELECT NOT EXISTS (SELECT 1 FROM reg.assessments WHERE based_on = %s) AS yes", (assessment_id,)).fetchone()["yes"]
+
+
+def law_changes_since(conn, a: dict) -> list[dict]:
+    """Regulatory changes approved in the tracker after this assessment started, with the requirements in it each one is about."""
+    since = a["started_at"] or a["created_at"]
+    changes = conn.execute("""SELECT c.change_id, c.brief, c.reviewed_at, c.reviewed_by, d.title, d.url, s.jurisdiction
+                              FROM reg.changes c JOIN reg.documents d USING (doc_id) JOIN reg.sources s USING (source_id)
+                              WHERE c.status = 'approved' AND c.reviewed_at > %s ORDER BY c.reviewed_at""", (since,)).fetchall()
+    if not changes:
+        return []
+    in_assessment = conn.execute("""SELECT i.req_id, r.title, r.jurisdiction, r.keywords, array_agg(DISTINCT i.subject_label) AS subjects
+                                    FROM reg.assessment_items i JOIN reg.requirements r USING (req_id)
+                                    WHERE i.assessment_id = %s GROUP BY i.req_id, r.title, r.jurisdiction, r.keywords""",
+                                 (a["assessment_id"],)).fetchall()
+    by_id = {r["req_id"]: r for r in in_assessment}
+    out = []
+    for c in changes:
+        matches = gaps.affected_requirements(c["jurisdiction"], c["title"], c["brief"] or {}, in_assessment)
+        out.append({**c, "matches": [{**m, "title": by_id[m["req_id"]]["title"], "subjects": by_id[m["req_id"]]["subjects"]} for m in matches]})
+    return out
+
+
+def inputs_changed(conn, a: dict) -> list[str]:
+    """What changed in the documents or the inventory since the assessment: its carried results may be out of date."""
+    since = a["started_at"] or a["created_at"]
+    notes = []
+    before = {d["doc_id"]: d["sha256"] for d in a["snapshot"].get("documents", [])}
+    now = {d["doc_id"]: d for d in documents(conn)}
+    added = [d["title"] for i, d in now.items() if i not in before]
+    removed = [i for i in before if i not in now]
+    edited = [d["title"] for i, d in now.items() if i in before and before[i] != d["sha256"]]
+    if added:
+        notes.append(f"Documents added: {', '.join(added)}")
+    if removed:
+        notes.append(f"{len(removed)} document(s) removed")
+    if edited:
+        notes.append(f"Documents changed: {', '.join(edited)}")
+    systems_changed = [s["code"] for s in systems(conn) if s["updated_at"] > since]
+    if systems_changed:
+        notes.append(f"AI systems added or changed in the inventory: {', '.join(systems_changed)}")
+    return notes
+
+
+CARRY = ("rating", "finding", "evidence", "suggested_fix", "draft_wording", "effort", "status", "verification", "decision",
+         "fix_edited", "reviewer", "review_note", "decided_at", "owner", "jira_key", "task_state", "task_error")
+
+
+def create_update(conn, based_on: int, recheck: dict[str, str], who: str) -> int:
+    """A new assessment that re-checks the requirements in `recheck` ({req_id: reason}) and anything that now applies but was
+    not assessed before (a new system, market or pack), and carries every other result over unchanged, decisions and Jira
+    tasks included. Checks the person unticked last time stay out."""
+    prev = assessment(conn, based_on)
+    ctx = applicability(conn)
+    prev_items = {(i["req_id"], i["system_code"]): i for i in items(conn, based_on)}
+    excluded = {tuple(p) for p in prev["snapshot"].get("excluded_pairs", [])}
+    applies = [r for r in ctx["rows"] if r["status"] == "applies" and (r["req_id"], r["system_code"]) not in excluded]
+    to_assess, carried = [], []
+    for r in applies:
+        old = prev_items.get((r["req_id"], r["system_code"]))
+        if r["req_id"] in recheck:
+            to_assess.append({**r, "why": recheck[r["req_id"]], "old": old})
+        elif old is None or old["rating"] is None:
+            to_assess.append({**r, "why": "not assessed before" if old is None else "not assessed last time (the AI call failed)", "old": old})
+        else:
+            carried.append((r, old))
+    if not to_assess:
+        raise ValueError("Nothing to re-check: no requirement is affected and nothing new applies.")
+    docs = documents(conn, with_text=True)
+    batches = gaps.build_batches(to_assess, ctx["requirements"], ctx["systems"], docs, ctx["profile"])
+    why = {(r["req_id"], r["system_code"]): r for r in to_assess}
+    snapshot = {"systems": sorted(ctx["systems"]), "documents": [{"doc_id": d["doc_id"], "title": d["title"], "sha256": d["sha256"]} for d in docs],
+                "packs": sorted(imported_packs(conn)), "uncovered_markets": ctx["uncovered"],
+                "excluded": len(excluded), "excluded_pairs": [list(p) for p in excluded],
+                "rechecked": len(to_assess), "carried": len(carried), "recheck_reasons": recheck}
+    with conn.transaction():
+        aid = conn.execute("""INSERT INTO reg.assessments (started_by, as_of, snapshot, based_on, kind)
+                              VALUES (%s, %s, %s, %s, 'update') RETURNING assessment_id""",
+                           (who, ctx["as_of"], Jsonb(snapshot), based_on)).fetchone()["assessment_id"]
+        for b in batches:
+            system = ctx["systems"].get(b["system_code"]) if b["system_code"] else None
+            bid = conn.execute(
+                """INSERT INTO reg.assessment_batches (assessment_id, system_id, subject, req_ids, passages)
+                   VALUES (%s, %s, %s, %s, %s) RETURNING batch_id""",
+                (aid, system["system_id"] if system else None, Jsonb(b["subject"]), b["req_ids"], Jsonb(b["passages"]))).fetchone()["batch_id"]
+            for it in b["items"]:
+                r = why[(it["req_id"], it["system_code"])]
+                old = r["old"]
+                previous = {k: old[k] for k in ("rating", "decision", "jira_key", "reviewer", "fix_edited", "suggested_fix")} if old else None
+                conn.execute(
+                    # A Jira task already made for this gap stays linked: the re-check updates the finding, it does not open
+                    # a second task when the gap is accepted again.
+                    """INSERT INTO reg.assessment_items (assessment_id, batch_id, req_id, system_id, subject_label, reason, owner,
+                                                         recheck_reason, previous, jira_key, task_state)
+                       VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                    (aid, bid, it["req_id"], system["system_id"] if system else None, subject_label(system), it["reason"],
+                     (old or {}).get("owner") or (system or {}).get("owner") or None, r["why"], Jsonb(previous) if previous else None,
+                     (old or {}).get("jira_key"), "created" if (old or {}).get("jira_key") else None))
+        for r, old in carried:
+            system = ctx["systems"].get(r["system_code"]) if r["system_code"] else None
+            values = {k: (Jsonb(old[k]) if k in ("evidence", "verification") else old[k]) for k in CARRY}
+            cols = ", ".join(CARRY)
+            conn.execute(
+                f"""INSERT INTO reg.assessment_items (assessment_id, req_id, system_id, subject_label, reason, carried_from, {cols})
+                    VALUES (%(aid)s, %(req_id)s, %(system_id)s, %(label)s, %(reason)s, %(carried_from)s, {', '.join(f'%({k})s' for k in CARRY)})""",
+                {**values, "aid": aid, "req_id": r["req_id"], "system_id": system["system_id"] if system else None,
+                 "label": subject_label(system), "reason": r["reason"], "carried_from": old["carried_from"] or based_on})
+        store.log(conn, who, "gap assessment", f"created update #{aid} of assessment #{based_on}",
+                  {"rechecked": len(to_assess), "carried": len(carried), "calls": len(batches)})
+    return aid
