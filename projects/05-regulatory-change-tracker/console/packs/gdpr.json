@@ -1,0 +1,119 @@
+{
+  "id": "gdpr",
+  "title": "GDPR",
+  "jurisdiction": "EU",
+  "framework": "GDPR (Regulation (EU) 2016/679)",
+  "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+  "status": "needs_review",
+  "written_on": "2026-12-29",
+  "note": "Core GDPR requirements that matter most for AI systems, in our own words with article references. In force since 25 May 2018. Not legal advice.",
+  "requirements": [
+    {
+      "id": "GDPR-30-ROPA", "ref": "Art. 30", "scope": "organisation", "theme": "records",
+      "title": "Records of processing activities",
+      "requirement": "A record of processing activities is kept: purposes, categories of data and data subjects, recipients, transfers, retention periods and security measures.",
+      "evidence": "A maintained record of processing activities (RoPA).",
+      "applies_if": {}, "effective_from": "2018-05-25",
+      "keywords": ["record of processing", "ropa", "processing activities", "register", "inventory"]
+    },
+    {
+      "id": "GDPR-37-DPO", "ref": "Art. 37–39", "scope": "organisation", "theme": "governance-roles",
+      "title": "Data protection officer",
+      "requirement": "A data protection officer is designated where the core activities involve large-scale regular and systematic monitoring, or large-scale processing of special category data; the DPO's contact details are published and given to the supervisory authority.",
+      "evidence": "A named DPO with published contact details and a defined role.",
+      "applies_if": {"any_system": {"special_category_data": true}}, "effective_from": "2018-05-25",
+      "keywords": ["data protection officer", "dpo", "contact", "privacy officer"]
+    },
+    {
+      "id": "GDPR-33-34-BREACH", "ref": "Art. 33, 34", "scope": "organisation", "theme": "breach-notification",
+      "title": "Personal data breach notification",
+      "requirement": "A personal data breach is notified to the supervisory authority without undue delay and, where feasible, within 72 hours of becoming aware of it, unless it is unlikely to result in a risk; people are told without undue delay when the risk to them is high. Every breach is documented.",
+      "evidence": "A breach procedure with the 72-hour deadline to the authority, telling affected people, and a breach log.",
+      "applies_if": {}, "effective_from": "2018-05-25",
+      "parameters": {"deadline_hours": 72},
+      "keywords": ["breach", "notify", "notification", "72 hours", "incident", "supervisory authority"]
+    },
+    {
+      "id": "GDPR-12-22-RIGHTS", "ref": "Art. 12, 15–21", "scope": "organisation", "theme": "data-subject-rights",
+      "title": "Data subject rights",
+      "requirement": "Requests to access, correct, erase, restrict, port or object to the processing of personal data are handled within one month (extendable by two months for complex requests).",
+      "evidence": "A procedure for data subject requests with the one-month deadline.",
+      "applies_if": {}, "effective_from": "2018-05-25",
+      "parameters": {"deadline_days": 30},
+      "keywords": ["data subject", "access request", "dsar", "erasure", "rectification", "one month", "rights"]
+    },
+    {
+      "id": "GDPR-28-PROCESSORS", "ref": "Art. 28", "scope": "organisation", "theme": "vendors",
+      "title": "Contracts with processors",
+      "requirement": "Processors (for example AI vendors that process personal data for the organisation) are chosen for sufficient guarantees and bound by a contract with the terms Art. 28 requires.",
+      "evidence": "A rule that vendors processing personal data sign a data processing agreement, and due diligence on them.",
+      "applies_if": {}, "effective_from": "2018-05-25",
+      "keywords": ["processor", "vendor", "data processing agreement", "dpa", "supplier", "third party"]
+    },
+    {
+      "id": "GDPR-44-TRANSFERS", "ref": "Art. 44–49", "scope": "organisation", "theme": "cross-border",
+      "title": "International transfers",
+      "requirement": "Personal data is transferred outside the EEA only to countries with an adequacy decision, or with appropriate safeguards such as standard contractual clauses, or under a specific derogation.",
+      "evidence": "A transfer rule naming the mechanisms used (adequacy, standard contractual clauses) and a transfer risk assessment.",
+      "applies_if": {}, "effective_from": "2018-05-25",
+      "keywords": ["transfer", "outside", "adequacy", "standard contractual clauses", "scc", "cross-border", "third country"]
+    },
+    {
+      "id": "GDPR-5-RETENTION", "ref": "Art. 5(1)(e)", "scope": "organisation", "theme": "retention",
+      "title": "Storage limitation",
+      "requirement": "Personal data is kept no longer than necessary for its purposes, with defined retention periods and deletion.",
+      "evidence": "A retention schedule with periods and deletion.",
+      "applies_if": {}, "effective_from": "2018-05-25",
+      "keywords": ["retention", "delete", "deletion", "kept for", "storage limitation", "retention schedule"]
+    },
+    {
+      "id": "GDPR-32-SECURITY", "ref": "Art. 32", "scope": "organisation", "theme": "security",
+      "title": "Security of processing",
+      "requirement": "Appropriate technical and organisational security measures protect personal data, such as encryption, access control, resilience and regular testing.",
+      "evidence": "Security measures for personal data, including encryption and access control.",
+      "applies_if": {}, "effective_from": "2018-05-25",
+      "keywords": ["security", "encryption", "access control", "confidentiality", "testing"]
+    },
+    {
+      "id": "GDPR-6-LAWFUL-BASIS", "ref": "Art. 6", "scope": "system", "theme": "lawful-basis",
+      "title": "Lawful basis for the processing",
+      "requirement": "The processing of personal data by the AI system has a documented lawful basis (consent, contract, legal obligation, vital interests, public task or legitimate interests, with a balancing test for the last).",
+      "evidence": "The lawful basis recorded for this system's processing.",
+      "applies_if": {"personal_data": true}, "effective_from": "2018-05-25",
+      "keywords": ["lawful basis", "legitimate interest", "consent", "contract", "legal basis"]
+    },
+    {
+      "id": "GDPR-13-14-NOTICE", "ref": "Art. 13, 14", "scope": "system", "theme": "transparency-notice",
+      "title": "Privacy information",
+      "requirement": "People whose data the AI system processes are told the purposes, lawful basis, recipients, retention and their rights, including, where there is automated decision-making, meaningful information about the logic involved and its likely consequences (Art. 13(2)(f)).",
+      "evidence": "A privacy notice that covers this system's processing.",
+      "applies_if": {"personal_data": true}, "effective_from": "2018-05-25",
+      "keywords": ["privacy notice", "inform", "transparency", "purposes", "logic involved"]
+    },
+    {
+      "id": "GDPR-22-ADM", "ref": "Art. 22", "scope": "system", "theme": "human-oversight",
+      "title": "Safeguards for solely automated decisions",
+      "requirement": "Where a decision with legal or similarly significant effects is based solely on automated processing (allowed only if necessary for a contract, authorised by law, or with explicit consent), the person can obtain human intervention, express their point of view and contest the decision.",
+      "evidence": "A way for people to ask for a human to review an automated decision and to contest it.",
+      "applies_if": {"automated_decisions": true}, "effective_from": "2018-05-25",
+      "keywords": ["automated decision", "human intervention", "contest", "appeal", "human review", "solely automated"]
+    },
+    {
+      "id": "GDPR-35-DPIA", "ref": "Art. 35", "scope": "system", "theme": "impact-assessment",
+      "title": "Data protection impact assessment",
+      "requirement": "A DPIA is carried out before processing that is likely to result in a high risk, including systematic and extensive automated evaluation with significant effects, large-scale processing of special category data, and new technologies such as AI.",
+      "evidence": "A DPIA for this system: the processing, its necessity, the risks and the measures to address them.",
+      "applies_if": {"personal_data": true, "any_of": [{"automated_decisions": true}, {"special_category_data": true}, {"high_risk": true}]},
+      "effective_from": "2018-05-25",
+      "keywords": ["dpia", "impact assessment", "data protection impact", "high risk"]
+    },
+    {
+      "id": "GDPR-9-SPECIAL", "ref": "Art. 9", "scope": "system", "theme": "special-category",
+      "title": "Condition for special category data",
+      "requirement": "Special category data (such as biometric data used to identify a person, or health data) is processed only under one of the Art. 9(2) conditions, such as explicit consent, and the condition is documented.",
+      "evidence": "The Art. 9 condition recorded for this system, for example explicit consent to biometric processing.",
+      "applies_if": {"special_category_data": true}, "effective_from": "2018-05-25",
+      "keywords": ["biometric", "special category", "explicit consent", "health", "sensitive"]
+    }
+  ]
+}

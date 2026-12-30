@@ -1,0 +1,92 @@
+{
+  "id": "za-popia",
+  "title": "South Africa: POPIA",
+  "jurisdiction": "ZA",
+  "framework": "Protection of Personal Information Act 4 of 2013 (POPIA)",
+  "source_url": "https://www.gov.za/documents/protection-personal-information-act",
+  "status": "needs_review",
+  "written_on": "2026-12-29",
+  "note": "Core POPIA requirements for AI systems, in our own words with section references. Fully in force since 1 July 2021. Check them against the Act and the Information Regulator's guidance before relying on them. Not legal advice.",
+  "requirements": [
+    {
+      "id": "POPIA-55-IO", "ref": "s. 55, 56", "scope": "organisation", "theme": "governance-roles",
+      "title": "Information Officer registered",
+      "requirement": "The Information Officer (and any deputies) is designated and registered with the Information Regulator, and carries out the duties in s. 55, including a compliance framework.",
+      "evidence": "A named Information Officer registered with the Information Regulator.",
+      "applies_if": {}, "effective_from": "2021-07-01",
+      "keywords": ["information officer", "information regulator", "registered", "deputy", "privacy officer"]
+    },
+    {
+      "id": "POPIA-22-BREACH", "ref": "s. 22", "scope": "organisation", "theme": "breach-notification",
+      "title": "Security compromise notification",
+      "requirement": "Where there are reasonable grounds to believe personal information has been accessed or acquired by an unauthorised person, the Information Regulator and the affected data subjects are notified as soon as reasonably possible after discovery.",
+      "evidence": "A breach procedure that notifies the Information Regulator and data subjects as soon as reasonably possible.",
+      "applies_if": {}, "effective_from": "2021-07-01",
+      "keywords": ["breach", "security compromise", "notify", "information regulator", "unauthorised"]
+    },
+    {
+      "id": "POPIA-72-TRANSFERS", "ref": "s. 72", "scope": "organisation", "theme": "cross-border",
+      "title": "Transfers outside South Africa",
+      "requirement": "Personal information is transferred to a third party in a foreign country only if the recipient is subject to adequate law, binding corporate rules or a binding agreement, the data subject consents, or the transfer is necessary for a contract.",
+      "evidence": "A transfer rule covering transfers out of South Africa and the safeguard used.",
+      "applies_if": {}, "effective_from": "2021-07-01",
+      "keywords": ["transfer", "foreign country", "cross-border", "outside south africa", "binding agreement"]
+    },
+    {
+      "id": "POPIA-23-25-ACCESS", "ref": "s. 23–25", "scope": "organisation", "theme": "data-subject-rights",
+      "title": "Access to and correction of personal information",
+      "requirement": "Data subjects can ask whether personal information about them is held, get a copy, and ask for it to be corrected or deleted.",
+      "evidence": "A procedure for access and correction requests.",
+      "applies_if": {}, "effective_from": "2021-07-01",
+      "keywords": ["access request", "correction", "data subject", "rights", "copy"]
+    },
+    {
+      "id": "POPIA-21-OPERATORS", "ref": "s. 20, 21", "scope": "organisation", "theme": "vendors",
+      "title": "Written contracts with operators",
+      "requirement": "Operators that process personal information for the organisation (such as AI vendors) are bound by a written contract to keep it confidential and secure, and to report a security compromise immediately.",
+      "evidence": "Contracts with operators that require security measures and breach reporting.",
+      "applies_if": {}, "effective_from": "2021-07-01",
+      "keywords": ["operator", "vendor", "contract", "third party", "supplier"]
+    },
+    {
+      "id": "POPIA-19-SECURITY", "ref": "s. 19", "scope": "organisation", "theme": "security",
+      "title": "Security safeguards",
+      "requirement": "Appropriate, reasonable technical and organisational measures prevent loss of, damage to and unlawful access to personal information, based on identified risks and regularly verified.",
+      "evidence": "Security measures and regular verification of them.",
+      "applies_if": {}, "effective_from": "2021-07-01",
+      "keywords": ["security", "safeguards", "encryption", "access control"]
+    },
+    {
+      "id": "POPIA-14-RETENTION", "ref": "s. 14", "scope": "organisation", "theme": "retention",
+      "title": "Retention and restriction of records",
+      "requirement": "Records of personal information are kept no longer than necessary for the purpose, unless the law, a contract or consent requires longer, and are then destroyed or de-identified.",
+      "evidence": "A retention schedule with destruction or de-identification.",
+      "applies_if": {}, "effective_from": "2021-07-01",
+      "keywords": ["retention", "destroy", "de-identify", "delete", "records"]
+    },
+    {
+      "id": "POPIA-18-NOTICE", "ref": "s. 18", "scope": "system", "theme": "transparency-notice",
+      "title": "Notification to the data subject",
+      "requirement": "When personal information is collected, the data subject is told what is collected, the purpose, whether supplying it is voluntary or mandatory, and their rights.",
+      "evidence": "A privacy notice covering this system's collection of personal information.",
+      "applies_if": {"personal_data": true}, "effective_from": "2021-07-01",
+      "keywords": ["privacy notice", "inform", "purpose", "notification", "collected"]
+    },
+    {
+      "id": "POPIA-71-ADM", "ref": "s. 71", "scope": "system", "theme": "human-oversight",
+      "title": "Automated decision-making",
+      "requirement": "A data subject is not subject to a decision with legal consequences or substantial effect based solely on automated processing intended to profile them (for example creditworthiness), unless it is for a contract with appropriate measures or authorised by law. The measures must let them make representations about the decision and give them enough information about the logic involved.",
+      "evidence": "A way for people to make representations about an automated decision, and information about its logic.",
+      "applies_if": {"automated_decisions": true}, "effective_from": "2021-07-01",
+      "keywords": ["automated decision", "representations", "logic", "human review", "appeal", "creditworthiness"]
+    },
+    {
+      "id": "POPIA-26-27-SPECIAL", "ref": "s. 26, 27", "scope": "system", "theme": "special-category",
+      "title": "Special personal information",
+      "requirement": "Special personal information (including biometric information, health and race) is processed only under a s. 27 authorisation, such as the data subject's consent.",
+      "evidence": "The authorisation recorded for processing special personal information in this system, such as consent to biometric processing.",
+      "applies_if": {"special_category_data": true}, "effective_from": "2021-07-01",
+      "keywords": ["biometric", "special personal information", "consent", "sensitive", "health"]
+    }
+  ]
+}

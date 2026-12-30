@@ -1,7 +1,8 @@
 """Setup console: lets an organisation set up and run the tracker itself, in the browser, without editing SQL or the workflow.
 
 Pages: overview and setup check · company profile · markets · controls (starter libraries, CSV) · sources (catalogue, test,
-add) · settings · feedback (brief ratings, anonymous usage report) · activity (who changed what).
+add) · settings · feedback (brief ratings, anonymous usage report) · activity (who changed what) · gap assessment (AI inventory,
+documents, which requirements apply, the assessment and its reviewed gap register).
 Sign-in: HTTP basic auth with CONSOLE_USER / CONSOLE_PASSWORD from .env.
 Read-only mode (CONSOLE_READ_ONLY=true, for a public demo): every page opens without signing in, and nothing can be changed.
 """
@@ -24,6 +25,8 @@ from fastapi.templating import Jinja2Templates
 
 import checks
 import feedback
+import gaps
+import gaps_db
 import store
 import validate
 
@@ -49,7 +52,9 @@ class Config:
     read_only: bool = field(default_factory=lambda: os.environ.get("CONSOLE_READ_ONLY", "").strip().lower() in ("1", "true", "yes"))
     feedback_repo: str = field(default_factory=lambda: os.environ.get("FEEDBACK_REPO", feedback.DEFAULT_REPO).strip() or feedback.DEFAULT_REPO)
     workflow_id: str = "regChangeTracker"
-    migration: Path = field(default_factory=lambda: Path(os.environ.get("MIGRATION_SQL", "/init-db/03-self-serve.sql")))
+    # Applied in order on every start, so existing installs upgrade (all are idempotent).
+    migrations: list[Path] = field(default_factory=lambda: [Path(p.strip()) for p in os.environ.get(
+        "MIGRATION_SQL", "/init-db/03-self-serve.sql,/init-db/04-gap-assessment.sql").split(",") if p.strip()])
 
 
 cfg = Config()
@@ -61,8 +66,9 @@ run_state = {"running": False, "last": None}
 
 @app.on_event("startup")
 def startup() -> None:
-    if cfg.database_url and cfg.migration.exists():
-        store.migrate(cfg.database_url, cfg.migration)
+    if cfg.database_url and all(m.exists() for m in cfg.migrations):
+        for m in cfg.migrations:
+            store.migrate(cfg.database_url, m)
         with store.connect(cfg.database_url) as conn:
             store.seed_public_url(conn, cfg.n8n_public_url)
 
@@ -433,3 +439,299 @@ def feedback_page(request: Request):
 def activity_page(request: Request):
     with db() as conn:
         return page(request, "activity.html", rows=store.activity(conn))
+
+
+# ── gap assessment (phase 4) ────────────────────────────────────────────────
+# The organisation's AI inventory and documents, assessed against the requirements that apply to each AI system in each
+# market. Code decides what applies (gaps.py); n8n workflow 02 asks the model and checks its quotes; a person decides.
+assess_state: dict[int, bool] = {}
+
+
+@app.get("/gaps", response_class=HTMLResponse)
+def gaps_home(request: Request):
+    with db() as conn:
+        ctx = gaps_db.applicability(conn)
+        imported = gaps_db.imported_packs(conn)
+        docs = gaps_db.documents(conn)
+        runs = gaps_db.assessments(conn)
+    counts = {s: sum(1 for r in ctx["rows"] if r["status"] == s) for s in ("applies", "upcoming", "not_applicable")}
+    return page(request, "gaps.html", packs=gaps.load_packs(), imported=imported, systems=list(ctx["systems"].values()),
+                documents=docs, counts=counts, uncovered=ctx["uncovered"], assessments=runs, running=assess_state)
+
+
+@app.post("/gaps/packs")
+def gaps_packs(request: Request, pack: str = Form(...), action: str = Form("import")):
+    packs = {p["id"]: p for p in gaps.load_packs()}
+    with db() as conn:
+        if pack == "all":
+            n = sum(gaps_db.import_pack(conn, p, request.state.user) for p in packs.values())
+            return back("/gaps", ok=f"Imported {len(packs)} packs ({n} requirements).")
+        if pack not in packs:
+            return back("/gaps", err="Unknown pack.")
+        if action == "remove":
+            gaps_db.remove_pack(conn, pack, request.state.user)
+            return back("/gaps", ok=f"Removed {packs[pack]['title']}.")
+        n = gaps_db.import_pack(conn, packs[pack], request.state.user)
+    return back("/gaps", ok=f"Imported {packs[pack]['title']}: {n} requirements.")
+
+
+@app.post("/gaps/demo")
+def gaps_demo(request: Request, action: str = Form("load")):
+    with db() as conn:
+        if action == "remove":
+            gaps_db.remove_demo(conn, request.state.user)
+            return back("/gaps", ok="Removed the demo inventory and documents.")
+        result = gaps_db.load_demo(conn, request.state.user)
+    return back("/gaps", ok=f"Loaded the fictional Contoso Pay set: {result['systems']} AI systems, {result['documents']} documents, "
+                            f"{result['packs']} requirement packs. Next: check what applies.")
+
+
+# inventory
+@app.get("/gaps/inventory", response_class=HTMLResponse)
+def gaps_inventory(request: Request):
+    with db() as conn:
+        return page(request, "gap_inventory.html", systems=gaps_db.systems(conn), categories=gaps.USE_CATEGORIES,
+                    columns=gaps.INVENTORY_COLUMNS, errors=[])
+
+
+@app.get("/gaps/inventory/template.csv")
+def gaps_inventory_template():
+    return Response(gaps.inventory_template(), media_type="text/csv",
+                    headers={"Content-Disposition": 'attachment; filename="ai-inventory-template.csv"'})
+
+
+@app.get("/gaps/inventory/export.csv")
+def gaps_inventory_export():
+    import csv as _csv
+    import io as _io
+    out = _io.StringIO()
+    w = _csv.writer(out)
+    w.writerow(gaps.INVENTORY_COLUMNS)
+    with db() as conn:
+        for s in gaps_db.systems(conn):
+            w.writerow([";".join(s[c]) if c == "markets" else ("yes" if s[c] else "no") if c in gaps.FLAGS else s[c]
+                        for c in gaps.INVENTORY_COLUMNS])
+    return Response(out.getvalue(), media_type="text/csv", headers={"Content-Disposition": 'attachment; filename="ai-inventory.csv"'})
+
+
+@app.post("/gaps/inventory/upload", response_class=HTMLResponse)
+async def gaps_inventory_upload(request: Request, file: UploadFile = File(...)):
+    raw = await file.read(2_000_001)
+    with db() as conn:
+        if len(raw) > 2_000_000:
+            return back("/gaps/inventory", err="The file is larger than 2 MB.")
+        try:
+            text = raw.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            text = raw.decode("cp1252", errors="replace")
+        rows, errors = gaps.parse_inventory(text, gaps_db.known_markets(conn))
+        if errors:
+            return page(request, "gap_inventory.html", systems=gaps_db.systems(conn), categories=gaps.USE_CATEGORIES,
+                        columns=gaps.INVENTORY_COLUMNS,
+                        errors=[f"Nothing was imported from {file.filename}. Fix these and upload again:"] + errors[:30])
+        added, updated = gaps_db.save_systems(conn, rows, request.state.user)
+    return back("/gaps/inventory", ok=f"{file.filename}: {added} AI systems added, {updated} updated.")
+
+
+@app.post("/gaps/inventory/{code}/delete")
+def gaps_inventory_delete(request: Request, code: str):
+    with db() as conn:
+        gaps_db.delete_system(conn, code, request.state.user)
+    return back("/gaps/inventory", ok=f"Deleted {code}.")
+
+
+# documents
+@app.get("/gaps/documents", response_class=HTMLResponse)
+def gaps_documents(request: Request):
+    with db() as conn:
+        return page(request, "gap_documents.html", documents=gaps_db.documents(conn), systems=gaps_db.systems(conn),
+                    doc_types=gaps.DOC_TYPES)
+
+
+@app.post("/gaps/documents/upload")
+async def gaps_documents_upload(request: Request, file: UploadFile = File(...), title: str = Form(""), doc_type: str = Form("policy"),
+                                system_code: str = Form("")):
+    raw = await file.read(gaps.MAX_UPLOAD + 1)
+    if len(raw) > gaps.MAX_UPLOAD:
+        return back("/gaps/documents", err="The file is larger than 10 MB.")
+    if doc_type not in gaps.DOC_TYPES:
+        return back("/gaps/documents", err="Choose a document type.")
+    try:
+        text = gaps.extract_text(file.filename or "", raw)
+    except ValueError as e:
+        return back("/gaps/documents", err=f"{file.filename}: {e}")
+    except Exception as e:
+        return back("/gaps/documents", err=f"{file.filename}: could not read the file ({type(e).__name__}).")
+    if len(text.strip()) < 50:
+        return back("/gaps/documents", err=f"{file.filename}: no text found.")
+    title = " ".join(title.split()) or Path(file.filename or "document").stem
+    with db() as conn:
+        gaps_db.add_document(conn, title, doc_type, file.filename or "", text, system_code or None, request.state.user)
+    return back("/gaps/documents", ok=f"Uploaded {title}: {len(text):,} characters of text, {len(gaps.split_passages(0, title, text))} passages.")
+
+
+@app.get("/gaps/documents/{doc_id}", response_class=HTMLResponse)
+def gaps_document_view(request: Request, doc_id: int):
+    with db() as conn:
+        d = gaps_db.document(conn, doc_id)
+    if d is None:
+        return back("/gaps/documents", err="Document not found.")
+    return page(request, "gap_document.html", doc=d, passages=gaps.split_passages(d["doc_id"], d["title"], d["text"]))
+
+
+@app.post("/gaps/documents/{doc_id}/delete")
+def gaps_document_delete(request: Request, doc_id: int):
+    with db() as conn:
+        gaps_db.delete_document(conn, doc_id, request.state.user)
+    return back("/gaps/documents", ok="Document deleted.")
+
+
+# applicability and assessments
+@app.get("/gaps/applicability", response_class=HTMLResponse)
+def gaps_applicability(request: Request):
+    with db() as conn:
+        ctx = gaps_db.applicability(conn)
+        n_docs = len(gaps_db.documents(conn))
+    by_subject: dict[str, list] = {}
+    for r in ctx["rows"]:
+        by_subject.setdefault(r["system_code"] or "", []).append(r)
+    order = [""] + sorted(c for c in by_subject if c)
+    return page(request, "gap_applicability.html", ctx=ctx, by_subject=[(c, by_subject[c]) for c in order if c in by_subject],
+                n_docs=n_docs, categories=gaps.USE_CATEGORIES)
+
+
+def _assess_in_background(assessment_id: int) -> None:
+    assess_state[assessment_id] = True
+    try:
+        r = httpx.post(f"{cfg.n8n_internal_url}/webhook/reg/assess", json={"assessment_id": assessment_id}, timeout=3600)
+        if r.status_code >= 400:
+            with db() as conn:
+                gaps_db.fail(conn, assessment_id, f"n8n answered {r.status_code}: {r.text[:500]}")
+    except Exception as e:
+        with db() as conn:
+            gaps_db.fail(conn, assessment_id, f"{type(e).__name__}: {e}")
+    finally:
+        assess_state.pop(assessment_id, None)
+
+
+def _launch(assessment_id: int) -> bool:
+    with db() as conn:
+        if not gaps_db.start(conn, assessment_id):
+            return False
+    threading.Thread(target=_assess_in_background, args=(assessment_id,), daemon=True).start()
+    return True
+
+
+@app.post("/gaps/assess")
+async def gaps_assess(request: Request):
+    form = await request.form()
+    selected = set()
+    for v in form.getlist("sel"):
+        req_id, _, code = str(v).partition("|")
+        selected.add((req_id, code or None))
+    with db() as conn:
+        if not gaps_db.documents(conn):
+            return back("/gaps/applicability", err="Upload at least one document first: the assessment rates your documents.")
+        try:
+            aid = gaps_db.create_assessment(conn, selected, request.state.user)
+        except ValueError as e:
+            return back("/gaps/applicability", err=str(e))
+    _launch(aid)
+    return back(f"/gaps/assessments/{aid}", ok="Assessment started. It takes a few minutes; this page refreshes until it finishes.")
+
+
+@app.get("/gaps/assessments/{aid}", response_class=HTMLResponse)
+def gaps_assessment(request: Request, aid: int, view: str = "gaps"):
+    with db() as conn:
+        a = gaps_db.assessment(conn, aid)
+        if a is None:
+            return back("/gaps", err="Assessment not found.")
+        rows = gaps_db.items(conn, aid)
+        reqs = {r["req_id"]: r for r in gaps_db.requirements(conn)}
+    counts = {k: sum(1 for i in rows if i["rating"] == k) for k in gaps.RATINGS}
+    counts["error"] = sum(1 for i in rows if i["status"] == "error")
+    counts["flagged"] = sum(1 for i in rows if i["status"] == "flagged")
+    counts["open"] = sum(1 for i in rows if i["rating"] in gaps.OPEN_RATINGS and i["decision"] != "dismissed")
+    counts["decided"] = sum(1 for i in rows if i["decision"] != "open" and i["rating"] in gaps.OPEN_RATINGS)
+    if view == "met":
+        shown = [i for i in rows if i["rating"] == "met"]
+    elif view == "all":
+        shown = rows
+    else:
+        view = "gaps" if view != "themes" else view
+        shown = [i for i in rows if i["rating"] in gaps.OPEN_RATINGS or i["status"] == "error"]
+    themes = gaps.crosswalk(rows, reqs) if view == "themes" else []
+    return page(request, "gap_assessment.html", a=a, items=shown, counts=counts, view=view, themes=themes,
+                ratings=gaps.RATINGS, theme_labels=gaps.THEMES, running=assess_state.get(aid, False))
+
+
+@app.post("/gaps/assessments/{aid}/retry")
+def gaps_retry(request: Request, aid: int):
+    with db() as conn:
+        n = gaps_db.retry_errors(conn, aid, request.state.user)
+    _launch(aid)
+    return back(f"/gaps/assessments/{aid}", ok=f"Retrying {n} failed call(s). Everything already assessed is kept.")
+
+
+@app.post("/gaps/items/{item_id}/decide")
+def gaps_decide(request: Request, item_id: int, decision: str = Form(...), fix: str = Form(""), note: str = Form(""),
+                aid: int = Form(...), view: str = Form("gaps")):
+    if decision == "dismissed" and not note.strip():
+        return back(f"/gaps/assessments/{aid}?view={view}#item-{item_id}", err="Say why you are dismissing this gap: the note goes in the audit trail.")
+    with db() as conn:
+        ok = gaps_db.decide(conn, item_id, decision, fix, note, request.state.user)
+    if not ok:
+        return back(f"/gaps/assessments/{aid}?view={view}", err="That item cannot be decided yet.")
+    return RedirectResponse(f"/gaps/assessments/{aid}?view={quote(view)}#item-{item_id}", status_code=303)
+
+
+def _report_ctx(conn, aid: int) -> dict | None:
+    a = gaps_db.assessment(conn, aid)
+    if a is None:
+        return None
+    rows = gaps_db.items(conn, aid)
+    reqs = {r["req_id"]: r for r in gaps_db.requirements(conn)}
+    return {"a": a, "items": rows, "profile": gaps_db.profile(conn), "themes": gaps.crosswalk(rows, reqs),
+            "ratings": gaps.RATINGS, "counts": {k: sum(1 for i in rows if i["rating"] == k) for k in gaps.RATINGS},
+            "packs": {p["id"]: p for p in gaps.load_packs()}}
+
+
+@app.get("/gaps/assessments/{aid}/report", response_class=HTMLResponse)
+def gaps_report(request: Request, aid: int):
+    with db() as conn:
+        ctx = _report_ctx(conn, aid)
+    if ctx is None:
+        return back("/gaps", err="Assessment not found.")
+    return templates.TemplateResponse(request, "gap_report.html", {**ctx, "version": feedback.VERSION})
+
+
+@app.get("/gaps/assessments/{aid}/export.csv")
+def gaps_export(aid: int):
+    import csv as _csv
+    import io as _io
+    out = _io.StringIO()
+    w = _csv.writer(out)
+    w.writerow(["priority", "rating", "decision", "subject", "jurisdiction", "framework", "ref", "requirement", "finding", "evidence",
+                "suggested_fix", "draft_wording", "effort", "why_it_applies", "check", "reviewer", "review_note"])
+    with db() as conn:
+        for i in gaps_db.items(conn, aid):
+            w.writerow([i["priority"] or "", i["rating"] or i["status"], i["decision"], i["subject_label"], i["jurisdiction"], i["framework"],
+                        i["ref"], i["title"], i["finding"] or "", " | ".join(f"[{e['title']}] {e['quote']}" for e in i["evidence"]),
+                        i["fix_edited"] or i["suggested_fix"] or "", i["draft_wording"] or "", i["effort"] or "", i["reason"],
+                        "; ".join(i["verification"].get("removed", [])), i["reviewer"] or "", i["review_note"] or ""])
+    return Response(out.getvalue(), media_type="text/csv",
+                    headers={"Content-Disposition": f'attachment; filename="gap-assessment-{aid}.csv"'})
+
+
+@app.get("/gaps/assessments/{aid}/data.json")
+def gaps_json(aid: int):
+    with db() as conn:
+        a = gaps_db.assessment(conn, aid)
+        if a is None:
+            return Response('{"error": "not found"}', status_code=404, media_type="application/json")
+        rows = gaps_db.items(conn, aid)
+    keep = ("item_id", "req_id", "system_code", "subject_label", "jurisdiction", "rating", "status", "decision", "priority",
+            "finding", "evidence", "suggested_fix", "draft_wording", "effort", "verification", "reason")
+    body = {"assessment": {k: a[k] for k in ("assessment_id", "status", "provider", "model", "usage", "error", "progress", "snapshot")},
+            "items": [{k: i[k] for k in keep} for i in rows]}
+    return Response(json.dumps(body, default=str), media_type="application/json")

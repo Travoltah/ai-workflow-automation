@@ -108,6 +108,7 @@ services:
       TIMEZONE: ${TIMEZONE:-Africa/Harare}
     volumes:
       - ./init-db/03-self-serve.sql:/init-db/03-self-serve.sql:ro   # applied on start, so existing installs upgrade
+      - ./init-db/04-gap-assessment.sql:/init-db/04-gap-assessment.sql:ro
     depends_on:
       postgres:
         condition: service_healthy

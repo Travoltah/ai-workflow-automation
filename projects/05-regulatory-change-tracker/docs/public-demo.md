@@ -1,6 +1,6 @@
 # Hosting the public read-only demo
 
-A public copy of the tracker with the fictional demo data, so people can look around before installing it. Visitors can open every console page, the review queue and the report. Nothing can be changed: saving, runs and decisions are refused, and the n8n editor is never exposed.
+A public copy of the tracker with the fictional demo data, so people can look around before installing it. Visitors can open every console page (including the gap assessment and its report), the review queue and the report. Nothing can be changed: saving, runs and decisions are refused, and the n8n editor is never exposed.
 
 **Use a dedicated server with demo data only.** In read-only mode the console opens without a password. Never turn it on for an install that holds an organisation's own profile, controls or settings.
 
@@ -43,7 +43,7 @@ Tested locally on 2026-12-10 with `DEMO_SITE=:80` on port 8088:
    ./scripts/seed-public-demo.sh
    ```
 
-   It resets the tracker's data, runs the baseline, switches the mock regulators to day 2, runs again, and approves one brief. Run it again whenever you want fresh briefs. With NVIDIA it costs nothing; with Claude, about $0.25.
+   It resets the tracker's data, runs the baseline, switches the mock regulators to day 2, runs again, and approves one brief. It then loads the fictional company's AI inventory and documents and runs a governance gap assessment, so visitors can browse **Gap assessment** too. Run it again whenever you want fresh results. With NVIDIA it costs nothing; with Claude, about $0.25 for the briefs (the gap assessment has not yet been run on Claude).
 5. **Open `https://<your domain>`** and check it as a visitor would.
 
 The daily 07:00 run keeps going in the demo. The mock regulators publish nothing new, so those runs make no AI calls.

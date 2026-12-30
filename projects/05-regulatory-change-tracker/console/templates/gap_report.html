@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Governance gap assessment #{{ a.assessment_id }} · {{ profile.name }}</title>
+<link rel="stylesheet" href="/static/console.css">
+<link rel="stylesheet" href="/static/report.css">
+</head>
+<body class="report">
+<main>
+<header>
+  <p class="muted">Governance gap assessment #{{ a.assessment_id }} · {{ a.as_of }} · Reg Tracker {{ version }}</p>
+  <h1>{{ profile.name }}</h1>
+  <p>{{ profile.description }}</p>
+</header>
+
+<section>
+  <h2>Summary</h2>
+  <table class="compact">
+    <tbody><tr>
+      <th scope="row">Gaps</th><td>{{ counts.gap }}</td><th scope="row">No evidence</th><td>{{ counts.no_evidence }}</td>
+      <th scope="row">Partly met</th><td>{{ counts.partial }}</td><th scope="row">Met</th><td>{{ counts.met }}</td>
+    </tr></tbody>
+  </table>
+  <p class="small">Covered: {% for pid in a.snapshot.packs %}{{ packs[pid].title if pid in packs else pid }}{{ ", " if not loop.last else "" }}{% endfor %}.
+     {% if a.snapshot.uncovered_markets %}<strong>Not assessed (no requirement pack): {{ a.snapshot.uncovered_markets|join(", ") }}.</strong>{% endif %}
+     Documents: {% for d in a.snapshot.documents %}{{ d.title }}{{ ", " if not loop.last else "" }}{% endfor %}.
+     Rated by {{ a.model }} ({{ a.provider }}); every quote checked word for word against the documents; each gap reviewed by a person
+     (accepted, dismissed with a reason, or still open as shown).</p>
+  <p class="small"><strong>This is a gap analysis, not legal advice.</strong> Requirements are summaries in our own words; check
+     them against the official text. Packs marked draft or needs review have not yet been checked by a lawyer.</p>
+</section>
+
+<section>
+  <h2>Actions, by theme</h2>
+  {% for g in themes %}
+    <h3>{{ g.label }}</h3>
+    <p class="muted small">{{ g.count }} open · {{ g.frameworks|join(" · ") }} · {{ g.subjects|join(", ") }}</p>
+    {% for n in g.notes %}<p class="small"><strong>{{ n }}</strong></p>{% endfor %}
+    <ul>{% for i in g["items"] %}<li>{{ i.fix_edited or i.suggested_fix or i.title }} <span class="muted small">({{ i.title }}, {{ i.jurisdiction }}, {{ i.subject_label }}{% if i.decision == "accepted" %}, accepted{% endif %})</span></li>{% endfor %}</ul>
+  {% else %}<p>No open gaps.</p>{% endfor %}
+</section>
+
+<section>
+  <h2>Gap register</h2>
+  <table class="register">
+    <thead><tr><th scope="col">Priority</th><th scope="col">Requirement</th><th scope="col">Subject</th><th scope="col">Rating</th><th scope="col">Finding and evidence</th><th scope="col">Fix</th><th scope="col">Review</th></tr></thead>
+    <tbody>
+    {% for i in items if i.rating in ("gap", "no_evidence", "partial") %}
+      <tr class="{{ i.decision }}">
+        <td>{{ i.priority or "" }}</td>
+        <td><strong>{{ i.title }}</strong><br><span class="small">{{ i.framework.split(" (")[0] }} {{ i.ref }} ({{ i.jurisdiction }})</span></td>
+        <td>{{ i.subject_label }}</td>
+        <td>{{ ratings[i.rating] }}</td>
+        <td>{{ i.finding }}{% for e in i.evidence %}<br><span class="small">“{{ e.quote }}” ({{ e.title }})</span>{% endfor %}</td>
+        <td>{{ i.fix_edited or i.suggested_fix or "" }}{% if i.effort %} <span class="small">({{ i.effort }})</span>{% endif %}</td>
+        <td class="small">{{ i.decision }}{% if i.reviewer %} by {{ i.reviewer }}{% endif %}{% if i.review_note %}: {{ i.review_note }}{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>Requirements met</h2>
+  <table class="register">
+    <thead><tr><th scope="col">Requirement</th><th scope="col">Subject</th><th scope="col">Evidence</th></tr></thead>
+    <tbody>
+    {% for i in items if i.rating == "met" %}
+      <tr><td>{{ i.title }} <span class="small">({{ i.framework.split(" (")[0] }} {{ i.ref }}, {{ i.jurisdiction }})</span></td><td>{{ i.subject_label }}</td>
+          <td class="small">{% for e in i.evidence %}“{{ e.quote }}” ({{ e.title }}){{ "; " if not loop.last else "" }}{% endfor %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+</main>
+</body>
+</html>

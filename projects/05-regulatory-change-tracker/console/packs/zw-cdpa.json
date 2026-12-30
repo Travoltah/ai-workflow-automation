@@ -1,0 +1,85 @@
+{
+  "id": "zw-cdpa",
+  "title": "Zimbabwe: Cyber and Data Protection Act",
+  "jurisdiction": "ZW",
+  "framework": "Cyber and Data Protection Act [Chapter 12:07] and Data Protection Regulations (SI 155 of 2024)",
+  "source_url": "https://www.potraz.gov.zw/",
+  "status": "draft",
+  "written_on": "2026-12-29",
+  "note": "DRAFT. Requirements summarised in our own words without section numbers, which still need to be added after checking the Act and SI 155 of 2024. POTRAZ is the Data Protection Authority. The 24-hour breach deadline in particular must be checked against the current text. Not legal advice.",
+  "requirements": [
+    {
+      "id": "ZW-LICENCE", "ref": "SI 155 of 2024", "scope": "organisation", "theme": "registration",
+      "title": "Data controller licence from POTRAZ",
+      "requirement": "A data controller that processes personal data in Zimbabwe holds a data controller licence from POTRAZ, in the tier that matches the number of data subjects, and renews it.",
+      "evidence": "A record that the organisation is licensed with POTRAZ as a data controller.",
+      "applies_if": {}, "effective_from": null,
+      "keywords": ["potraz", "licence", "license", "data controller", "registration", "authority"]
+    },
+    {
+      "id": "ZW-DPO", "ref": "CDPA [Ch. 12:07]", "scope": "organisation", "theme": "governance-roles",
+      "title": "Data protection officer",
+      "requirement": "A data protection officer is appointed to ensure compliance with the Act and to be the contact for the Data Protection Authority.",
+      "evidence": "A named data protection officer for Zimbabwe.",
+      "applies_if": {}, "effective_from": null,
+      "keywords": ["data protection officer", "dpo", "privacy officer", "contact"]
+    },
+    {
+      "id": "ZW-BREACH", "ref": "CDPA [Ch. 12:07]", "scope": "organisation", "theme": "breach-notification",
+      "title": "Breach notification to POTRAZ within 24 hours",
+      "requirement": "A security breach affecting personal data is notified to the Data Protection Authority (POTRAZ) within 24 hours of the data controller becoming aware of it.",
+      "evidence": "A breach procedure with a 24-hour deadline to notify POTRAZ.",
+      "applies_if": {}, "effective_from": null,
+      "parameters": {"deadline_hours": 24},
+      "keywords": ["breach", "notify", "24 hours", "potraz", "authority", "incident"]
+    },
+    {
+      "id": "ZW-TRANSFER", "ref": "CDPA [Ch. 12:07]", "scope": "organisation", "theme": "cross-border",
+      "title": "Transfers outside Zimbabwe",
+      "requirement": "Personal data is transferred outside Zimbabwe only to a country with adequate protection, or with the authorisation of the Data Protection Authority, or under another exception in the Act.",
+      "evidence": "A transfer rule covering transfers out of Zimbabwe: adequacy or POTRAZ authorisation.",
+      "applies_if": {}, "effective_from": null,
+      "keywords": ["transfer", "outside zimbabwe", "cross-border", "adequate", "authorisation", "potraz"]
+    },
+    {
+      "id": "ZW-SECURITY", "ref": "CDPA [Ch. 12:07]", "scope": "organisation", "theme": "security",
+      "title": "Security of personal data",
+      "requirement": "Appropriate technical and organisational measures protect personal data against accidental or unlawful destruction, loss, alteration and unauthorised access.",
+      "evidence": "Security measures for personal data.",
+      "applies_if": {}, "effective_from": null,
+      "keywords": ["security", "encryption", "access control", "safeguards"]
+    },
+    {
+      "id": "ZW-RIGHTS", "ref": "CDPA [Ch. 12:07]", "scope": "organisation", "theme": "data-subject-rights",
+      "title": "Data subject rights",
+      "requirement": "Data subjects can exercise their rights under the Act, including to be informed, to access their data, to object, and to correct or delete it.",
+      "evidence": "A procedure for data subject requests covering Zimbabwe.",
+      "applies_if": {}, "effective_from": null,
+      "keywords": ["data subject", "access", "rights", "correction", "deletion", "object"]
+    },
+    {
+      "id": "ZW-NOTICE", "ref": "CDPA [Ch. 12:07]", "scope": "system", "theme": "transparency-notice",
+      "title": "Inform data subjects",
+      "requirement": "Data subjects are told about the processing of their personal data by the system: the purpose, the controller, recipients and their rights.",
+      "evidence": "A privacy notice covering this system's processing for people in Zimbabwe.",
+      "applies_if": {"personal_data": true}, "effective_from": null,
+      "keywords": ["privacy notice", "inform", "purpose", "notice"]
+    },
+    {
+      "id": "ZW-ADM", "ref": "CDPA [Ch. 12:07]", "scope": "system", "theme": "human-oversight",
+      "title": "Automated decision-making",
+      "requirement": "A data subject has the right not to be subject to a decision based solely on automated processing, including profiling, that produces legal effects or similarly significantly affects them, unless an exception applies with safeguards such as human intervention.",
+      "evidence": "Human intervention available for automated decisions about people in Zimbabwe.",
+      "applies_if": {"automated_decisions": true}, "effective_from": null,
+      "keywords": ["automated decision", "profiling", "human intervention", "human review", "appeal"]
+    },
+    {
+      "id": "ZW-SENSITIVE", "ref": "CDPA [Ch. 12:07]", "scope": "system", "theme": "special-category",
+      "title": "Sensitive, biometric and health data",
+      "requirement": "Sensitive data, including biometric, genetic and health data, is processed only with the data subject's consent or under another condition the Act allows, with additional safeguards.",
+      "evidence": "Consent or another recorded condition for processing sensitive or biometric data in this system.",
+      "applies_if": {"special_category_data": true}, "effective_from": null,
+      "keywords": ["biometric", "sensitive data", "consent", "health", "genetic"]
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Documents{% endblock %}
+{% block content %}
+<p class="muted"><a href="/gaps">Gap assessment</a> › Documents</p>
+<h1>Documents</h1>
+<p class="lead">The documents the assessment rates: AI governance and data protection policies, procedures, DPIAs, model cards and
+   vendor terms. The text is extracted and stored in your database. When you run an assessment, the passages relevant to each
+   requirement are sent to your AI provider (Settings › AI provider), so check that your organisation allows that for these documents.</p>
+
+<section class="card">
+  <h2>Upload a document</h2>
+  <form method="post" action="/gaps/documents/upload" enctype="multipart/form-data" class="form">
+    <label for="file">File <span class="hint">.docx, .pdf (with a text layer), .md or .txt; up to 10 MB</span></label>
+    <input id="file" type="file" name="file" accept=".docx,.pdf,.md,.markdown,.txt" required>
+    <label for="title">Title <span class="hint">defaults to the file name</span></label>
+    <input id="title" name="title" placeholder="AI Governance Policy v2.1">
+    <label for="doc_type">Type</label>
+    <select id="doc_type" name="doc_type">{% for k, v in doc_types.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
+    <label for="system_code">About one AI system? <span class="hint">for a DPIA or model card; its passages are used first for that system</span></label>
+    <select id="system_code" name="system_code"><option value="">No: it covers the organisation</option>
+      {% for s in systems %}<option value="{{ s.code }}">{{ s.code }} · {{ s.name }}</option>{% endfor %}</select>
+    <button class="primary">Upload</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>{{ documents|length }} documents</h2>
+  {% if documents %}
+  <table>
+    <thead><tr><th scope="col">Document</th><th scope="col">Type</th><th scope="col">System</th><th scope="col">Text</th><th scope="col">Uploaded</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
+    <tbody>
+    {% for d in documents %}
+      <tr>
+        <td><a href="/gaps/documents/{{ d.doc_id }}"><strong>{{ d.title }}</strong></a><br><span class="muted small">{{ d.filename }}</span>{% if d.is_demo %} <span class="pill off">demo</span>{% endif %}</td>
+        <td>{{ doc_types[d.doc_type] }}</td>
+        <td>{{ d.system_code or "" }}</td>
+        <td>{{ "{:,}".format(d.chars) }} characters</td>
+        <td>{{ d.uploaded_at.strftime("%Y-%m-%d") }} by {{ d.uploaded_by }}</td>
+        <td class="actions"><form method="post" action="/gaps/documents/{{ d.doc_id }}/delete" onsubmit="return confirm('Delete this document?')"><button class="link">Delete</button></form></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p>No documents yet.</p>{% endif %}
+</section>
+{% endblock %}

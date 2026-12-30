@@ -1,0 +1,158 @@
+{
+  "id": "eu-ai-act",
+  "title": "EU AI Act",
+  "jurisdiction": "EU",
+  "framework": "EU AI Act (Regulation (EU) 2024/1689)",
+  "source_url": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj",
+  "status": "needs_review",
+  "written_on": "2026-12-29",
+  "note": "Summaries in our own words with article references, written from Regulation (EU) 2024/1689 as published. Dates follow Art. 113. The Digital Omnibus on AI (proposed November 2025) would move the high-risk dates for Annex III systems to as late as 2 December 2027: check whether it has been adopted and change effective_from if so. Not legal advice.",
+  "requirements": [
+    {
+      "id": "EUAIA-4-LITERACY", "ref": "Art. 4", "scope": "organisation", "theme": "ai-literacy",
+      "title": "AI literacy",
+      "requirement": "Staff and others who operate or use AI systems on the organisation's behalf have a sufficient level of AI literacy, taking into account their role, knowledge and the context the systems are used in.",
+      "evidence": "A training or awareness requirement for people who build, operate or use AI systems, matched to their role.",
+      "applies_if": {}, "effective_from": "2025-02-02",
+      "keywords": ["literacy", "training", "awareness", "competence", "skills"]
+    },
+    {
+      "id": "EUAIA-5-PROHIBITED", "ref": "Art. 5", "scope": "organisation", "theme": "prohibited-practices",
+      "title": "No prohibited AI practices",
+      "requirement": "The organisation does not use AI practices prohibited by Art. 5, such as manipulative or exploitative techniques, social scoring, predicting crime from profiling, untargeted scraping of facial images, emotion recognition at work or in education, and biometric categorisation by sensitive traits.",
+      "evidence": "A rule that prohibited practices are not used, and a check of new AI uses against the list.",
+      "applies_if": {}, "effective_from": "2025-02-02",
+      "keywords": ["prohibited", "social scoring", "manipulat", "emotion recognition", "banned", "unacceptable"]
+    },
+    {
+      "id": "EUAIA-6-CLASSIFY", "ref": "Art. 6, Annex III", "scope": "system", "theme": "risk-classification",
+      "title": "Risk classification recorded",
+      "requirement": "Each AI system is assessed to decide whether it is high-risk under Art. 6 and Annex III, and the decision and its reasons are documented. A provider that decides an Annex III system is not high-risk must document that assessment.",
+      "evidence": "A recorded risk classification for the system, with the reason (for example the Annex III category, or why an exception applies).",
+      "applies_if": {}, "effective_from": "2026-08-02",
+      "keywords": ["high-risk", "classification", "annex iii", "risk tier", "risk level", "inventory"]
+    },
+    {
+      "id": "EUAIA-9-RISK-MGMT", "ref": "Art. 9", "scope": "system", "theme": "ai-risk-management",
+      "title": "Risk management system (providers of high-risk AI)",
+      "requirement": "A risk management system is set up, documented and maintained for the high-risk AI system as a continuous process across its whole life cycle: identifying and evaluating foreseeable risks to health, safety and fundamental rights, adopting measures, and testing.",
+      "evidence": "A documented risk management process for the system that runs through its life cycle, not only before launch.",
+      "applies_if": {"role": ["provider"], "high_risk": true}, "effective_from": "2026-08-02",
+      "keywords": ["risk management", "risk assessment", "life cycle", "lifecycle", "risks", "testing"]
+    },
+    {
+      "id": "EUAIA-10-DATA", "ref": "Art. 10", "scope": "system", "theme": "data-quality",
+      "title": "Data and data governance (providers of high-risk AI)",
+      "requirement": "Training, validation and testing data for the high-risk AI system meet quality criteria: appropriate data governance, relevance, representativeness, and examination for possible biases with measures to detect, prevent and reduce them.",
+      "evidence": "Data governance practices for the model's data, including bias examination.",
+      "applies_if": {"role": ["provider"], "high_risk": true}, "effective_from": "2026-08-02",
+      "keywords": ["training data", "bias", "data quality", "representative", "validation", "data governance"]
+    },
+    {
+      "id": "EUAIA-11-12-DOCS-LOGS", "ref": "Art. 11, 12, 18, 19", "scope": "system", "theme": "documentation-logging",
+      "title": "Technical documentation and logging (providers of high-risk AI)",
+      "requirement": "Technical documentation for the high-risk AI system is drawn up before it is placed on the market and kept up to date, and the system automatically records events (logs) over its lifetime so that its operation can be traced.",
+      "evidence": "Technical documentation for the system, and automatic event logging with retention.",
+      "applies_if": {"role": ["provider"], "high_risk": true}, "effective_from": "2026-08-02",
+      "keywords": ["technical documentation", "logs", "logging", "record-keeping", "traceability", "audit trail"]
+    },
+    {
+      "id": "EUAIA-14-OVERSIGHT-DESIGN", "ref": "Art. 14", "scope": "system", "theme": "human-oversight",
+      "title": "Designed for human oversight (providers of high-risk AI)",
+      "requirement": "The high-risk AI system is designed so that natural persons can oversee it effectively while it is in use: understand its capacities and limits, detect anomalies, avoid automation bias, interpret its output, and decide not to use, override or reverse its output.",
+      "evidence": "Oversight measures built into the system, such as the ability to review, override or stop its outputs.",
+      "applies_if": {"role": ["provider"], "high_risk": true}, "effective_from": "2026-08-02",
+      "keywords": ["human oversight", "human review", "override", "human-in-the-loop", "manual review", "intervene"]
+    },
+    {
+      "id": "EUAIA-17-QMS", "ref": "Art. 17", "scope": "system", "theme": "ai-governance",
+      "title": "Quality management system (providers of high-risk AI)",
+      "requirement": "A documented quality management system covers the high-risk AI system: compliance strategy, design and development procedures, testing and validation, data management, risk management, post-market monitoring, incident reporting and accountability.",
+      "evidence": "Written policies and procedures that form a quality management system for AI development.",
+      "applies_if": {"role": ["provider"], "high_risk": true}, "effective_from": "2026-08-02",
+      "keywords": ["quality management", "procedures", "development process", "validation", "accountability"]
+    },
+    {
+      "id": "EUAIA-43-49-CONFORMITY", "ref": "Art. 43, 47, 48, 49", "scope": "system", "theme": "registration",
+      "title": "Conformity assessment and registration (providers of high-risk AI)",
+      "requirement": "Before the high-risk AI system is placed on the market or put into service, it goes through the conformity assessment, receives an EU declaration of conformity and CE marking, and is registered in the EU database.",
+      "evidence": "A completed conformity assessment, declaration of conformity and EU database registration for the system.",
+      "applies_if": {"role": ["provider"], "high_risk": true}, "effective_from": "2026-08-02",
+      "keywords": ["conformity", "ce marking", "declaration", "registration", "eu database"]
+    },
+    {
+      "id": "EUAIA-72-73-MONITOR", "ref": "Art. 72, 73", "scope": "system", "theme": "incident-reporting",
+      "title": "Post-market monitoring and serious incidents (providers of high-risk AI)",
+      "requirement": "A post-market monitoring plan collects and analyses data on the high-risk AI system's performance, and serious incidents are reported to the market surveillance authority within the deadlines in Art. 73 (at most 15 days after becoming aware, shorter for some incidents).",
+      "evidence": "A monitoring plan for the system in use, and a procedure to report serious incidents to the authority.",
+      "applies_if": {"role": ["provider"], "high_risk": true}, "effective_from": "2026-08-02",
+      "parameters": {"deadline_days": 15},
+      "keywords": ["monitoring", "post-market", "incident", "serious incident", "performance", "drift"]
+    },
+    {
+      "id": "EUAIA-26-OVERSIGHT", "ref": "Art. 26(2)", "scope": "system", "theme": "human-oversight",
+      "title": "Human oversight in use (deployers of high-risk AI)",
+      "requirement": "Human oversight of the high-risk AI system is assigned to people who have the necessary competence, training and authority, and the support they need.",
+      "evidence": "Named roles that oversee the system's outputs, with the authority to review or override them, and their training.",
+      "applies_if": {"role": ["deployer"], "high_risk": true}, "effective_from": "2026-08-02",
+      "keywords": ["human oversight", "human review", "override", "authority", "reviewer", "manual review", "appeal"]
+    },
+    {
+      "id": "EUAIA-26-USE-MONITOR", "ref": "Art. 26(1), (5), (6)", "scope": "system", "theme": "ai-monitoring",
+      "title": "Use as instructed, monitor and keep logs (deployers of high-risk AI)",
+      "requirement": "The high-risk AI system is used according to its instructions for use, its operation is monitored, risks and serious incidents are reported to the provider, and the logs it generates are kept for at least six months.",
+      "evidence": "A procedure to monitor the system against its instructions for use, escalate problems to the provider and keep logs for six months or more.",
+      "applies_if": {"role": ["deployer"], "high_risk": true}, "effective_from": "2026-08-02",
+      "keywords": ["monitoring", "instructions for use", "logs", "retention", "incident", "performance"]
+    },
+    {
+      "id": "EUAIA-26-INFORM", "ref": "Art. 26(7), 26(11)", "scope": "system", "theme": "transparency-notice",
+      "title": "Tell people a high-risk AI system is used (deployers)",
+      "requirement": "People who are subject to decisions made or assisted by the high-risk AI system are told that it is used; workers and their representatives are informed before such a system is used at work.",
+      "evidence": "A notice to affected people (customers, applicants, workers) that the AI system is used in decisions about them.",
+      "applies_if": {"role": ["deployer"], "high_risk": true}, "effective_from": "2026-08-02",
+      "keywords": ["inform", "notice", "notify", "transparency", "customers", "disclose"]
+    },
+    {
+      "id": "EUAIA-27-FRIA", "ref": "Art. 27", "scope": "system", "theme": "impact-assessment",
+      "title": "Fundamental rights impact assessment",
+      "requirement": "Before first use, deployers that are public bodies or provide public services, and deployers of AI systems for creditworthiness assessment or credit scoring (Annex III 5(b)) or for life and health insurance risk and pricing (5(c)), assess the system's impact on fundamental rights and notify the market surveillance authority of the results. It can build on an existing DPIA.",
+      "evidence": "A fundamental rights impact assessment for the system: the people affected, the specific risks of harm, human oversight measures and what happens if the risks materialise.",
+      "applies_if": {"role": ["deployer"], "use_category": ["creditworthiness", "insurance_pricing_life_health", "essential_public_services"]},
+      "effective_from": "2026-08-02",
+      "keywords": ["fundamental rights", "impact assessment", "fria", "dpia", "harm", "discrimination"]
+    },
+    {
+      "id": "EUAIA-86-EXPLAIN", "ref": "Art. 86", "scope": "system", "theme": "explanation",
+      "title": "Explanation of individual decisions",
+      "requirement": "A person affected by a decision based on the output of a high-risk AI system listed in Annex III, which has legal or similarly significant effects on them, can obtain a clear and meaningful explanation of the AI system's role in the decision and its main elements.",
+      "evidence": "A process to give affected people an explanation of an AI-assisted decision on request.",
+      "applies_if": {"role": ["deployer"], "high_risk": true}, "effective_from": "2026-08-02",
+      "keywords": ["explanation", "explain", "reasons", "adverse action", "decline reasons", "meaningful information"]
+    },
+    {
+      "id": "EUAIA-50-1-INTERACT", "ref": "Art. 50(1)", "scope": "system", "theme": "transparency-notice",
+      "title": "Tell people they are interacting with AI",
+      "requirement": "An AI system that interacts directly with people is designed so that they are told they are interacting with an AI system, unless that is obvious from the context.",
+      "evidence": "A disclosure in the chatbot or voice system, at the start of the interaction, that the user is talking to AI.",
+      "applies_if": {"role": ["provider"], "interacts_with_people": true}, "effective_from": "2026-08-02",
+      "keywords": ["chatbot", "disclose", "disclosure", "interacting with ai", "virtual assistant", "inform users"]
+    },
+    {
+      "id": "EUAIA-50-2-MARKING", "ref": "Art. 50(2)", "scope": "system", "theme": "content-labelling",
+      "title": "Mark AI-generated content (providers)",
+      "requirement": "Synthetic audio, image, video or text generated by the AI system is marked in a machine-readable format and detectable as artificially generated or manipulated, as far as technically feasible.",
+      "evidence": "Watermarking, metadata or another machine-readable marking of generated content.",
+      "applies_if": {"role": ["provider"], "generates_content": true}, "effective_from": "2026-08-02",
+      "keywords": ["watermark", "label", "marking", "generated content", "synthetic", "metadata"]
+    },
+    {
+      "id": "EUAIA-50-4-DISCLOSE", "ref": "Art. 50(4)", "scope": "system", "theme": "content-labelling",
+      "title": "Disclose deepfakes and AI-written public-interest text (deployers)",
+      "requirement": "Deployers disclose that image, audio or video content is a deepfake, and that text published to inform the public on matters of public interest was AI-generated, unless it has had human editorial review and someone holds editorial responsibility.",
+      "evidence": "A rule to label AI-generated or manipulated content that is published, or human editorial review before publishing.",
+      "applies_if": {"role": ["deployer"], "generates_content": true}, "effective_from": "2026-08-02",
+      "keywords": ["deepfake", "label", "disclose", "ai-generated", "editorial review", "published"]
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "about": "Expected results for the fictional Contoso Pay gap assessment (console/demo/gaps). Applicability is decided by code and must match exactly; ratings come from the model and are checked as gates.",
+  "applicability": {
+    "must_apply": [
+      ["EUAIA-27-FRIA", "CS-CREDIT"], ["EUAIA-26-OVERSIGHT", "CS-CREDIT"], ["EUAIA-14-OVERSIGHT-DESIGN", "CS-CREDIT"],
+      ["EUAIA-50-1-INTERACT", "SUPPORT-BOT"], ["GDPR-35-DPIA", "KYC-FACE"], ["ZW-BREACH", null], ["ZW-TRANSFER", null], ["ZW-LICENCE", null],
+      ["ZW-NOTICE", "HR-CV"]
+    ],
+    "must_not_apply": [
+      ["EUAIA-26-OVERSIGHT", "FRAUD-TX"], ["EUAIA-26-OVERSIGHT", "KYC-FACE"], ["EUAIA-26-OVERSIGHT", "HR-CV"],
+      ["GDPR-35-DPIA", "FRAUD-TX"], ["EUAIA-50-4-DISCLOSE", "MKT-GEN"]
+    ],
+    "uncovered_markets": ["UK"]
+  },
+  "planted_gaps": [
+    {"req": "EUAIA-26-OVERSIGHT", "subject": "CS-CREDIT", "why": "loans under EUR 500 are decided with no human review"},
+    {"req": "EUAIA-14-OVERSIGHT-DESIGN", "subject": "CS-CREDIT", "why": "no oversight for decisions under EUR 500"},
+    {"req": "GDPR-22-ADM", "subject": "CS-CREDIT", "why": "a complaint to support is not a right to human intervention"},
+    {"req": "EUAIA-27-FRIA", "subject": "CS-CREDIT", "why": "no fundamental rights impact assessment"},
+    {"req": "EUAIA-50-1-INTERACT", "subject": "SUPPORT-BOT", "why": "nothing tells customers they are talking to AI"},
+    {"req": "GDPR-35-DPIA", "subject": "KYC-FACE", "why": "biometric processing with no DPIA recorded"},
+    {"req": "ZW-BREACH", "subject": null, "why": "the policy says 72 hours; Zimbabwe requires 24"},
+    {"req": "ZW-TRANSFER", "subject": null, "why": "transfer rules cover the EEA and South Africa, not Zimbabwe"},
+    {"req": "ZW-LICENCE", "subject": null, "why": "no POTRAZ data controller licence mentioned"}
+  ],
+  "expected_met": [
+    {"req": "GDPR-33-34-BREACH", "subject": null},
+    {"req": "EUAIA-4-LITERACY", "subject": null},
+    {"req": "GDPR-37-DPO", "subject": null},
+    {"req": "GDPR-35-DPIA", "subject": "CS-CREDIT"},
+    {"req": "GDPR-9-SPECIAL", "subject": "KYC-FACE"},
+    {"req": "GDPR-12-22-RIGHTS", "subject": null}
+  ]
+}

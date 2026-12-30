@@ -1,0 +1,6 @@
+[
+  {"id": "eu-ai-act", "file": "eu-ai-act.json"},
+  {"id": "gdpr", "file": "gdpr.json"},
+  {"id": "za-popia", "file": "za-popia.json"},
+  {"id": "zw-cdpa", "file": "zw-cdpa.json"}
+]

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}AI inventory{% endblock %}
+{% block content %}
+<p class="muted"><a href="/gaps">Gap assessment</a> › AI inventory</p>
+<h1>AI inventory</h1>
+<p class="lead">One row per AI system. <strong>Markets</strong> decides which laws apply to it: list every market where it is used or
+   where the people it affects are, not only where your company is based.</p>
+
+<div class="grid2">
+<section class="card">
+  <h2>Upload the inventory</h2>
+  <form method="post" action="/gaps/inventory/upload" enctype="multipart/form-data" class="form">
+    <label for="file">CSV file <span class="hint">systems with a code already listed are updated; others are added</span></label>
+    <input id="file" type="file" name="file" accept=".csv,text/csv" required>
+    <button class="primary">Upload</button>
+  </form>
+  <p><a href="/gaps/inventory/template.csv">Download a template</a> · <a href="/gaps/inventory/export.csv">Download the current inventory</a>
+     (edit in Excel, save as CSV UTF-8, upload again)</p>
+</section>
+
+<section class="card">
+  <h2>Columns</h2>
+  <table class="compact small">
+    <tbody>
+      <tr><th scope="row">code, name, purpose</th><td>Your id for the system, its name and what it does</td></tr>
+      <tr><th scope="row">role</th><td><code>provider</code> (you built it, or sell it under your name), <code>deployer</code> (you use it), or <code>both</code></td></tr>
+      <tr><th scope="row">use_category</th><td>Decides the EU AI Act risk tier; see the list below</td></tr>
+      <tr><th scope="row">markets</th><td>Market codes, separated by <code>;</code>, e.g. <code>EU;ZA</code></td></tr>
+      <tr><th scope="row">personal_data, special_category_data, automated_decisions, interacts_with_people, generates_content</th><td><code>yes</code> or <code>no</code>. Automated decisions means solely automated decisions with legal or similarly significant effects</td></tr>
+      <tr><th scope="row">human_oversight, dpia_reference, owner, status, notes</th><td>Free text; status is live, pilot, planned or retired (retired systems are not assessed)</td></tr>
+    </tbody>
+  </table>
+</section>
+</div>
+
+<section class="card">
+  <h2>{{ systems|length }} AI systems</h2>
+  {% if systems %}
+  <table>
+    <thead><tr><th scope="col">System</th><th scope="col">Role</th><th scope="col">Use</th><th scope="col">Markets</th><th scope="col">Characteristics</th><th scope="col">Human oversight</th><th scope="col">Status</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
+    <tbody>
+    {% for s in systems %}
+      <tr>
+        <td><code>{{ s.code }}</code><br><strong>{{ s.name }}</strong><br><span class="muted small">{{ s.purpose }}</span></td>
+        <td>{{ s.role }}</td>
+        <td>{{ categories[s.use_category][0] }}{% if categories[s.use_category][1] %}<br><span class="pill warn">high-risk · {{ categories[s.use_category][1] }}</span>{% endif %}</td>
+        <td>{{ s.markets|join(", ") }}</td>
+        <td class="small">{% for f, label in [("personal_data", "personal data"), ("special_category_data", "special category data"), ("automated_decisions", "automated decisions"), ("interacts_with_people", "talks to people"), ("generates_content", "generates content")] %}{% if s[f] %}<span class="pill off">{{ label }}</span> {% endif %}{% endfor %}</td>
+        <td class="note">{{ s.human_oversight }}</td>
+        <td>{{ s.status }}{% if s.is_demo %} <span class="pill off">demo</span>{% endif %}</td>
+        <td class="actions"><form method="post" action="/gaps/inventory/{{ s.code|urlencode }}/delete" onsubmit="return confirm('Delete {{ s.code }}?')"><button class="link">Delete</button></form></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p>No AI systems yet. Upload your inventory, or load the demo set on the <a href="/gaps">Gap assessment</a> page.</p>{% endif %}
+</section>
+
+<section class="card subtle">
+  <h2>Use categories</h2>
+  <table class="compact small">
+    <thead><tr><th scope="col">use_category</th><th scope="col">Meaning</th><th scope="col">EU AI Act</th></tr></thead>
+    <tbody>
+    {% for key, c in categories.items() %}
+      <tr><td><code>{{ key }}</code></td><td>{{ c[0] }}</td><td>{% if c[1] %}high-risk ({{ c[1] }}){% else %}not high-risk on this ground{% if c[2] %}: {{ c[2] }}{% endif %}{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="hint">An Annex III system can still escape the high-risk duties under Art. 6(3) if it poses no significant risk; that decision must be documented, so the assessment checks for it.</p>
+</section>
+{% endblock %}

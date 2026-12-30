@@ -1,0 +1,5 @@
+[
+  {"file": "ai-governance-policy.md", "title": "AI Governance Policy v2.1", "doc_type": "policy", "system_code": null},
+  {"file": "data-protection-policy.md", "title": "Data Protection Policy v4.0", "doc_type": "policy", "system_code": null},
+  {"file": "dpia-credit-scoring.md", "title": "DPIA-2025-03: Instant credit scoring", "doc_type": "dpia", "system_code": "CS-CREDIT"}
+]

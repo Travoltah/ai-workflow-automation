@@ -5,13 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Setup{% endblock %} · Reg Tracker</title>
 <link rel="stylesheet" href="/static/console.css">
+{% block head %}{% endblock %}
 </head>
 <body>
 <header class="top">
   <div class="brand">Reg Tracker <span>setup console</span></div>
   <nav aria-label="Main">
     {% for href, label in [("/", "Overview"), ("/profile", "Profile"), ("/markets", "Markets"), ("/controls", "Controls"),
-                           ("/sources", "Sources"), ("/settings", "Settings"), ("/feedback", "Feedback"), ("/activity", "Activity")] %}
+                           ("/sources", "Sources"), ("/gaps", "Gap assessment"), ("/settings", "Settings"), ("/feedback", "Feedback"),
+                           ("/activity", "Activity")] %}
       <a href="{{ href }}"{% if path == href or (href != "/" and path.startswith(href)) %} aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}
   </nav>

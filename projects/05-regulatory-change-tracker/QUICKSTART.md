@@ -61,7 +61,19 @@ You should see about 6 briefs. Each has dates, obligations and the controls to r
 
 That's the whole loop: detect, screen, brief, check, review, assign.
 
-## 6. Set it up for your organisation (when you're ready)
+## 6. Find the gaps in a company's governance (3 minutes)
+
+The second half of the tracker assesses an organisation's own documents against the laws that apply to it.
+
+1. In the console, open **Gap assessment** and click **Load the demo set**. This loads the fictional Contoso Pay: six AI systems used across the EU, the UK, South Africa and Zimbabwe, two policies and a DPIA, plus the requirement packs (EU AI Act, GDPR, POPIA, Zimbabwe CDPA).
+2. Click **Review what applies and start an assessment**. Each AI system shows the requirements that apply to it **in the markets where it is used**, with the reason. For example, the CV screener is used only in Zimbabwe, so no EU requirement applies to it, and the UK is flagged because no pack covers it yet.
+3. Click **Start the assessment**. In about a minute you get a gap register: each requirement rated **Met**, **Partly met**, **Gap** or **No evidence**, with quotes from the documents, a suggested fix and draft policy wording.
+4. Open **By theme** to see gaps one action can close across several laws, such as the breach deadline (Zimbabwe 24 hours, EU 72 hours: meet 24).
+5. Accept or dismiss a few gaps, then open **Report ↗**.
+
+For your own organisation, upload your AI inventory (download the template on the **AI inventory** page) and your policies (Word, PDF or Markdown). The relevant passages are sent to your AI provider when you assess, so check that's allowed for those documents first.
+
+## 7. Set it up for your organisation (when you're ready)
 
 On the Overview page, click **Set up for my organisation**. This switches off the fictional regulators. Then, still in the console:
 
@@ -78,4 +90,4 @@ From then on it runs every morning at 07:00 (the `TIMEZONE` in `.env`). Runs wit
 - The README's [Troubleshooting](README.md#troubleshooting) section covers the common problems.
 - **Please tell us how it went**, especially if it didn't work. Open the console's **Feedback** page and click **Send an install report**, or [open an issue](https://github.com/Travoltah/ai-workflow-automation/issues/new?template=reg-tracker-install-report.yml). It takes about 2 minutes and is the most useful thing you can do for the project.
 
-The briefs are written by AI and checked by code. They are not legal advice: confirm against the source before you act.
+The briefs and gap assessments are written by AI and checked by code. They are not legal advice: confirm against the source before you act.

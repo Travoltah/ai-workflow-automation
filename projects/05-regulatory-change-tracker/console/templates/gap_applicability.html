@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}What applies{% endblock %}
+{% block content %}
+<p class="muted"><a href="/gaps">Gap assessment</a> › What applies</p>
+<h1>What applies</h1>
+<p class="lead">Worked out by code, not by the AI: for the organisation in every market it operates in, and for each AI system in
+   each market where it is used, from its role, use and characteristics in the inventory. Untick anything that does not apply to
+   you, for example after legal advice; your choice is recorded with the assessment. As of {{ ctx.as_of }}.</p>
+
+{% if ctx.uncovered %}
+<div class="flash err"><strong>Not covered:</strong> {{ ctx.uncovered|join(", ") }}. No imported pack covers these markets, so their laws are not assessed.</div>
+{% endif %}
+{% if not ctx.requirements %}
+<div class="flash err">No requirement packs imported yet. Import them on the <a href="/gaps">Gap assessment</a> page.</div>
+{% endif %}
+
+<form method="post" action="/gaps/assess">
+{% for code, rows in by_subject %}
+  {% set system = ctx.systems.get(code) if code else None %}
+  {% set applies = rows|selectattr("status", "equalto", "applies")|list %}
+  {% set upcoming = rows|selectattr("status", "equalto", "upcoming")|list %}
+  {% set na = rows|selectattr("status", "equalto", "not_applicable")|list %}
+  <section class="card">
+    {% if system %}
+      <h2><code>{{ system.code }}</code> {{ system.name }}</h2>
+      <p class="muted small">{{ system.role }} · {{ categories[system.use_category][0] }}{% if categories[system.use_category][1] %} · <strong>high-risk under the EU AI Act ({{ categories[system.use_category][1] }})</strong>{% endif %} · used in {{ system.markets|join(", ") }}</p>
+    {% else %}
+      <h2>The organisation</h2>
+      <p class="muted small">Organisation-wide requirements in the markets {{ ctx.profile.name }} operates in.</p>
+    {% endif %}
+    {% if applies %}
+    <table class="compact">
+      <thead><tr><th scope="col"><span class="sr">Include</span></th><th scope="col">Requirement</th><th scope="col">Why it applies</th></tr></thead>
+      <tbody>
+      {% for r in applies %}{% set req = ctx.requirements[r.req_id] %}
+        <tr>
+          <td><input type="checkbox" name="sel" value="{{ r.req_id }}|{{ code }}" checked aria-label="Include {{ req.title }}"></td>
+          <td><strong>{{ req.title }}</strong><br><span class="muted small">{{ req.framework.split(" (")[0] }} {{ req.ref }} · {{ req.jurisdiction }}</span></td>
+          <td class="small">{{ r.reason }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="muted">Nothing applies right now.</p>{% endif %}
+    {% if upcoming %}
+      <details><summary>{{ upcoming|length }} not in force yet</summary>
+        <ul class="small">{% for r in upcoming %}<li><strong>{{ ctx.requirements[r.req_id].title }}</strong> ({{ ctx.requirements[r.req_id].framework.split(" (")[0] }}): {{ r.reason }}</li>{% endfor %}</ul>
+      </details>
+    {% endif %}
+    {% if na %}
+      <details><summary>{{ na|length }} checked and not applicable</summary>
+        <ul class="small">{% for r in na %}<li><strong>{{ ctx.requirements[r.req_id].title }}</strong> ({{ ctx.requirements[r.req_id].framework.split(" (")[0] }}): {{ r.reason }}</li>{% endfor %}</ul>
+      </details>
+    {% endif %}
+  </section>
+{% else %}
+  <p>Nothing to show yet: import requirement packs and upload your AI inventory first.</p>
+{% endfor %}
+
+{% if by_subject %}
+<section class="card intro">
+  <h2>Start the assessment</h2>
+  {% if not n_docs %}<p class="error">Upload at least one document first: the assessment rates your documents.</p>{% endif %}
+  <p>The AI rates every ticked requirement against your documents ({{ n_docs }} uploaded), with
+     <strong>{{ settings.llm_provider|replace("nvidia", "NVIDIA")|replace("anthropic", "Anthropic") }} · {{ settings.analysis_model }}</strong>
+     (change it under Settings). Every quote it gives is checked word for word, and nothing is rated "met" without one.</p>
+  <button class="primary"{% if not n_docs %} disabled{% endif %}>Start the assessment</button>
+</section>
+{% endif %}
+</form>
+{% endblock %}

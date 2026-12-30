@@ -231,6 +231,15 @@ Query Parameters: `{{ [ String($json.query?.run ?? '').replace(/[^0-9]/g, '') ] 
 ### Step 34. The evaluation
 `python evaluation/evaluate.py …` (see README): offline tests, day-1 baseline, day-2 planted changes graded against [`golden.json`](evaluation/golden.json), a repeat run, and review decisions. 17 gates; exit code 1 if any fails. About $0.25 per run.
 
+## Part K. The governance gap assessment (workflow 02, optional)
+
+The second workflow is small (15 nodes) and is **generated**, not built by hand: [`workflows/build-gap-workflow.js`](workflows/build-gap-workflow.js) assembles [`02-gap-assessment.json`](workflows/02-gap-assessment.json) from the Code node scripts, and `docker compose up` imports and publishes it. Edit a script in `workflows/code/`, run `node workflows/build-gap-workflow.js`, then `docker compose up setup`.
+
+What decides what lives where:
+- **The console decides what applies** ([`console/gaps.py`](console/gaps.py)): it reads the AI inventory, the documents and the requirement packs, works out which requirements apply to each system in each market, and stores one **batch** per AI call (a subject, up to 6 requirements and the passages that call may quote) in `reg.assessment_batches`. The tables and functions are in [`init-db/04-gap-assessment.sql`](init-db/04-gap-assessment.sql).
+- **The workflow only asks and checks:** `Start assessment` (webhook `POST /reg/assess` with `{"assessment_id": n}`) → `Load settings` → `Settings` → `Load work` (`reg.assessment_work`) → [`Plan assessment`](workflows/code/g1-plan-assessment.js) → `Anything to assess?` → [`One item per batch`](workflows/code/g2-split-batches.js) → `Assess on NVIDIA?` → `Assess (NVIDIA)` / `Assess (Anthropic)` → [`Verify assessment`](workflows/code/g3-verify-assessment.js) → `Save results` (`reg.save_assessment_results`) → `Respond`. The same credentials and provider switch as workflow 01.
+- **Tests:** `node evaluation/test-verify-assessment.js` (offline) and `python evaluation/evaluate_gaps.py --url http://localhost:8080` (a full assessment of the fictional company, 13 gates against [`gap-golden.json`](evaluation/gap-golden.json)).
+
 ---
 
 ## Concepts worth understanding

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Gap assessment{% endblock %}
+{% block content %}
+<h1>Gap assessment</h1>
+<p class="lead">Where do you fall short today? Upload your AI inventory and governance documents. The tracker works out which
+   requirements apply to each AI system in each market where it is used, rates each one against quotes from your documents, and
+   suggests how to close every gap. You review each gap before it goes into the report.
+   <strong>This is a gap analysis for a person to review, not legal advice.</strong></p>
+
+<ol class="steps">
+  <li class="card">
+    <h2>1. Requirement packs</h2>
+    <p class="muted small">Summaries of each law in our own words, by region. Import the packs for the markets you and your AI systems operate in.</p>
+    <table class="compact">
+      <tbody>
+      {% for p in packs %}
+        <tr>
+          <td><strong>{{ p.title }}</strong> <span class="muted">({{ p.jurisdiction }}, {{ p.requirements|length }} requirements)</span><br>
+              {% if p.status == "draft" %}<span class="pill warn">draft</span>{% else %}<span class="pill off">needs review</span>{% endif %}
+              <span class="muted small">{{ p.note }}</span></td>
+          <td class="actions">
+            <form method="post" action="/gaps/packs" class="inline"><input type="hidden" name="pack" value="{{ p.id }}">
+              {% if p.id in imported %}
+                <span class="pill ok">imported</span>
+                <button class="link" name="action" value="import">Update</button>
+                <button class="link" name="action" value="remove">Remove</button>
+              {% else %}<button name="action" value="import">Import</button>{% endif %}
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% if uncovered %}
+    <p class="flash err small"><strong>Not covered:</strong> {{ uncovered|join(", ") }}. You or your AI systems operate there, but no
+       imported pack covers it, so its laws are <strong>not assessed</strong>. Add a pack or read the report with that in mind.</p>
+    {% endif %}
+  </li>
+
+  <li class="card">
+    <h2>2. AI inventory</h2>
+    <p>{{ systems|length }} AI system{{ "" if systems|length == 1 else "s" }}.
+       {% for s in systems[:8] %}<code>{{ s.code }}</code>{{ ", " if not loop.last else "" }}{% endfor %}{% if systems|length > 8 %} …{% endif %}</p>
+    <p><a href="/gaps/inventory">Upload or view the inventory</a>: one row per system, with where it is used and what it does.</p>
+  </li>
+
+  <li class="card">
+    <h2>3. Documents</h2>
+    <p>{{ documents|length }} document{{ "" if documents|length == 1 else "s" }}: policies, procedures, DPIAs and model cards.</p>
+    <p><a href="/gaps/documents">Upload or view documents</a> (Word, PDF, Markdown or text). They stay in your database; the text of
+       the relevant passages is sent to your AI provider when you run an assessment.</p>
+  </li>
+
+  <li class="card">
+    <h2>4. Check what applies, then assess</h2>
+    <p><strong>{{ counts.applies }}</strong> requirement checks apply now · {{ counts.upcoming }} not in force yet ·
+       {{ counts.not_applicable }} checked and not applicable.</p>
+    <p><a class="button" href="/gaps/applicability">Review what applies and start an assessment</a></p>
+  </li>
+</ol>
+
+<section class="card">
+  <h2>Assessments</h2>
+  {% if assessments %}
+  <table>
+    <thead><tr><th scope="col">#</th><th scope="col">Started</th><th scope="col">By</th><th scope="col">Status</th><th scope="col">Checks</th><th scope="col">Open gaps</th><th scope="col">Model</th></tr></thead>
+    <tbody>
+    {% for a in assessments %}
+      <tr>
+        <td><a href="/gaps/assessments/{{ a.assessment_id }}">#{{ a.assessment_id }}</a></td>
+        <td>{{ (a.started_at or a.created_at).strftime("%Y-%m-%d %H:%M") }}</td>
+        <td>{{ a.started_by }}</td>
+        <td><span class="pill {{ {'done': 'ok', 'running': 'warn', 'failed': 'fail'}.get(a.status, 'off') }}">{{ a.status }}</span></td>
+        <td>{{ a.items }}</td>
+        <td>{{ a.open_gaps }}</td>
+        <td class="muted small">{{ a.model or "" }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p>No assessments yet.</p>{% endif %}
+</section>
+
+<section class="card subtle">
+  <h2>Try it with the demo company</h2>
+  <p>Load the fictional Contoso Pay: six AI systems across the EU, UK, South Africa and Zimbabwe, an AI governance policy, a data
+     protection policy and one DPIA, with gaps planted for the assessment to find. It also imports every pack.</p>
+  <form method="post" action="/gaps/demo" class="inline">
+    <button name="action" value="load">Load the demo set</button>
+    <button name="action" value="remove" class="link">Remove the demo set</button>
+  </form>
+</section>
+{% endblock %}

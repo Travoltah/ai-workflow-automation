@@ -6,6 +6,8 @@ COPY *.py ./
 COPY templates ./templates
 COPY static ./static
 COPY libraries ./libraries
+COPY packs ./packs
+COPY demo ./demo
 COPY tests ./tests
 RUN useradd --create-home app
 USER app
