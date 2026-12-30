@@ -275,7 +275,10 @@ The aim is a tracker that any organisation can install, set up and run **on its 
 | **1. Self-serve setup** | One-command install, a setup console in the browser, starter control libraries, a source catalogue and a setup check page | A new organisation goes from download to its first run without editing SQL or the workflow |
 | **2. Open-source release** | Licence, quickstart video, a hosted read-only demo, the n8n template gallery, opt-in feedback | Someone who has never spoken to the author installs it and gets a result |
 | **3. Pilot program** | 3–5 organisations (fintechs, insurers, AI governance teams) use it for 30–60 days and report agreed measures | Measured results: changes caught, hours saved, policy gaps found |
-| **4. Policy impact and update drafts** | From "this change affects these controls" to a drafted, approved update to the policy wording | See below; shaped by where the pilot organisations keep their policies |
+| **4. Governance gap assessment** | Upload the AI governance policy and AI inventory; the tracker works out which laws apply to each AI system in each market, rates every requirement against quoted evidence, and suggests how to close each gap | A reviewed gap register for a test company finds every planted gap and rates nothing "met" without a verified quote |
+| **5. Policy impact and update drafts** | From "this change affects these controls" to a drafted, approved update to the policy wording, using the policy index built in phase 4 | See below; shaped by where the pilot organisations keep their policies |
+
+**Status on 2026-12-29:** phase 1 done. Phase 2 built, with three publishing steps left (deploy the demo, record the video, submit to the n8n gallery). Phases 3–5 not started; phases 4 and 5 are designed below.
 
 ### Phase 1: self-serve setup (built)
 
@@ -323,11 +326,69 @@ Seeding also found a problem. Nemotron once spent the whole 12,000-token allowan
 - time from publication to a reviewed brief
 - reviewer hours per week, compared with how they did it before
 - briefs approved vs dismissed, and why
-- (once phase 4 ships) policy gaps found
+- (once phase 4 ships) policy gaps found and closed
 
 Each pilot ends with a short review of what worked, what didn't and what to build next.
 
-### Phase 4: policy impact and update drafts
+### Phase 4: governance gap assessment
+
+The tracker answers **"what changed in the law?"**. An organisation first needs to know **"where do we fall short today?"** Phase 4 assesses the organisation's own governance documents against the frameworks that apply to it, and keeps that assessment current as the tracker finds changes.
+
+**Where a company operates decides what applies.** Jurisdiction follows where an AI system is used and whose data it touches, not only where the company is based. A Zimbabwean lender screening EU applicants with AI falls under the EU AI Act for that system, while its local-only systems fall under Zimbabwe's Cyber and Data Protection Act. So applicability is worked out **per system, per market**, not once for the company.
+
+```mermaid
+flowchart LR
+    U[Upload<br/>policies · AI inventory] --> A[Applicability<br/>per system × market<br/>rules + AI · person confirms]
+    P[Requirement packs<br/>by region] --> A
+    A --> E[Assess each requirement<br/>find evidence · rate]
+    E --> V[Verify<br/>every quote exact ·<br/>no quote = no evidence]
+    V --> G[Gap register<br/>ranked · suggested fixes ·<br/>crosswalk]
+    G --> R[Reviewer approves]
+    R --> J[Report · Jira tasks]
+    T[Tracker: approved change] -.->|re-check affected<br/>requirements| E
+```
+
+| Step | What it does | Who does it |
+|---|---|---|
+| **1. Upload** | Governance and data protection policies, DPIAs and model cards (Word, PDF, Markdown), and the **AI inventory** as a spreadsheet: one row per system with its purpose, the people it affects, the data it uses and the markets it is deployed in. Text stays in the organisation's own database | Person + code |
+| **2. Applicability** | For each system and market, decides which frameworks and requirements apply. Clear-cut tests run in code: market, sector, role (builds the system or only uses it), risk tier and effective dates. The AI handles fuzzy calls such as "is this CV screener high-risk under Annex III?", and gives its reason. A person confirms each one | Code + AI + person |
+| **3. Requirement packs** | The starter libraries become **short, checkable requirements**. Each records its jurisdiction, the date it takes effect, who it applies to, the evidence it expects, its source and the date it was last reviewed. Packs are data files, so adding a country means adding a file | Maintained by people |
+| **4. Assess** | For each applicable requirement, finds the relevant passages and rates it **Met**, **Partly met**, **Gap** or **No evidence**, quoting the passage behind each rating | AI |
+| **5. Verify** | Code checks that every quote appears word for word in the uploaded document. A requirement with no verified quote is never rated **Met**; it becomes **No evidence**. Same guardrail as the briefs today | Code |
+| **6. Gap register** | Ranks gaps by law versus best practice, how soon the requirement takes effect and how risky the system is. Each gap gets a suggested fix, draft policy wording where it helps, an owner and an effort estimate. A **crosswalk** groups gaps that one action closes across frameworks, for example one AI risk-assessment procedure covering EU AI Act Art. 9, ISO/IEC 42001 clause 6.1 and NIST AI RMF *Map*. Where two jurisdictions conflict (data that must stay in a country versus a provider abroad) it flags the conflict; where they only differ it suggests the stricter rule | AI + code |
+| **7. Approve** | A reviewer accepts, edits or dismisses each gap and fix, as with briefs today | Person |
+| **8. Report and act** | Exports the approved assessment as a report and raises a Jira task per accepted fix | Code |
+| **9. Stay current** | When the tracker's reviewer approves a regulatory change, it marks the requirements it affects and re-checks only those, so the assessment never goes stale | Code + AI |
+
+**Requirement packs, in order:**
+1. EU AI Act and GDPR, built from the existing starter libraries
+2. Southern Africa: Zimbabwe (Cyber and Data Protection Act) and South Africa (POPIA), markets already in `reg.jurisdictions`
+3. UK (UK GDPR, Data Protection Act 2018, ICO AI guidance)
+4. US states: Colorado AI Act, NYC Local Law 144 (automated hiring tools), California rules on automated decisions
+5. Others as pilot organisations need them: Kenya, Nigeria, Brazil (LGPD), Singapore, Canada
+6. Voluntary standards, alongside all of them: ISO/IEC 42001 and NIST AI RMF
+
+Every pack is checked against the official text before it ships, and shows its last-reviewed date in the console.
+
+**Planned database additions:** `reg.documents_uploaded` (file, type, owner, version), `reg.ai_systems` (the inventory: purpose, role, risk tier, data, deployed markets), `reg.requirements` (pack, jurisdiction, effective date, applies-to conditions, expected evidence, source, reviewed date), `reg.applicability` (system × requirement, reason, confirmed by), `reg.assessments` (rating, quotes, verification result, gap, suggested fix, decision, who, when). `reg.policy_clauses` from phase 5 reuses the uploaded documents.
+
+**How it will be tested**, the same way as today:
+- A fictional company with a governance policy, an AI inventory of 6–8 systems across EU, UK and Zimbabwe markets, and **planted gaps**: missing human oversight for a high-risk system, no DPIA for a system using health data, no transparency notice for a chatbot, and one requirement that only applies in one market
+- Gates: every planted gap found; no requirement rated **Met** without a verified quote; applicability correct for every system and market; nothing applied from a framework before its effective date
+- Prompt-injection test: a policy document that tells the model to rate everything as met
+
+**Things to settle early:**
+- **Confidential documents.** Policies and inventories are sensitive, and assessing them sends text to the AI provider. Offer a choice of provider, including one the organisation runs itself, and say plainly which provider sees what.
+- **Not legal advice.** The output is a gap analysis for a person to review, with the source and last-reviewed date of every requirement shown.
+- **Copyright.** Packs summarise standards such as ISO/IEC 42001; they don't reproduce them. Each source's licence is checked.
+
+**Out of scope:** certifying compliance, legal sign-off, and editing the organisation's policies (that is phase 5, and always needs approval).
+
+**Open questions:** which inventory format pilot organisations already keep (spreadsheet, GRC tool, CMDB), how many systems a typical inventory has, and whether the report should follow a specific audit format.
+
+### Phase 5: policy impact and update drafts
+
+Phase 5 builds on phase 4: the uploaded policies and their links to requirements are already in place, so this phase adds the clause index, drafting and write-back.
 
 Today the tracker stops at **"this change affects these controls"**, and a Jira task goes to each control owner. Someone still has to find the policy wording that implements each control, work out what to change and get the change approved. That is usually the slowest part of keeping up with regulators.
 
