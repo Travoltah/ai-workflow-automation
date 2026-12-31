@@ -3,3 +3,6 @@
 evaluation/results/
 __pycache__/
 .pytest_cache/
+# Hosted install: logins and the local test copy's settings
+deploy/users/
+.env.local-copy

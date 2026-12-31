@@ -3,7 +3,8 @@
 Pages: overview and setup check · company profile · markets · controls (starter libraries, CSV) · sources (catalogue, test,
 add) · settings · feedback (brief ratings, anonymous usage report) · activity (who changed what) · gap assessment (AI inventory,
 documents, which requirements apply, the assessment and its reviewed gap register).
-Sign-in: HTTP basic auth with CONSOLE_USER / CONSOLE_PASSWORD from .env.
+Sign-in: HTTP basic auth with CONSOLE_USER / CONSOLE_PASSWORD from .env, or, on a hosted install, a named login per person
+from CONSOLE_USERS_FILE (see users.py and docs/hosting.md).
 Read-only mode (CONSOLE_READ_ONLY=true, for a public demo): every page opens without signing in, and nothing can be changed.
 """
 from __future__ import annotations
@@ -23,11 +24,13 @@ from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse,
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+import charts
 import checks
 import feedback
 import gaps
 import gaps_db
 import store
+import users
 import validate
 
 HERE = Path(__file__).parent
@@ -49,6 +52,9 @@ class Config:
     user: str = field(default_factory=lambda: os.environ.get("CONSOLE_USER", "admin").strip() or "admin")
     password: str = field(default_factory=lambda: os.environ.get("CONSOLE_PASSWORD", "").strip())
     timezone: str = field(default_factory=lambda: os.environ.get("TIMEZONE", "UTC").strip() or "UTC")
+    users_file: str = field(default_factory=lambda: os.environ.get("CONSOLE_USERS_FILE", "").strip())
+    # A cap on new gap assessments per day (0 = none): each one is a batch of AI calls on your key.
+    max_assessments_per_day: int = field(default_factory=lambda: int(os.environ.get("MAX_ASSESSMENTS_PER_DAY", "0") or 0))
     read_only: bool = field(default_factory=lambda: os.environ.get("CONSOLE_READ_ONLY", "").strip().lower() in ("1", "true", "yes"))
     feedback_repo: str = field(default_factory=lambda: os.environ.get("FEEDBACK_REPO", feedback.DEFAULT_REPO).strip() or feedback.DEFAULT_REPO)
     workflow_id: str = "regChangeTracker"
@@ -58,9 +64,11 @@ class Config:
 
 
 cfg = Config()
+logins = users.UsersFile(cfg.users_file or None)
 app = FastAPI(title="Regulatory change tracker: setup console", docs_url=None, redoc_url=None, openapi_url=None)
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 templates = Jinja2Templates(directory=HERE / "templates")
+templates.env.globals.update(cite=charts.citation, law=charts.law_name, pal=charts.PALETTE)
 run_state = {"running": False, "last": None}
 
 
@@ -84,20 +92,25 @@ async def guard(request: Request, call_next):
             return HTMLResponse(templates.get_template("read_only.html").render(), status_code=403)
         request.state.user = "demo visitor"
         return await call_next(request)
-    if cfg.password.lower() in WEAK_PASSWORDS:
+    if logins.enabled:
+        if not logins.users():
+            return PlainTextResponse("No logins yet: add one with scripts/manage-users.sh add <name>.", status_code=503)
+    elif cfg.password.lower() in WEAK_PASSWORDS:
         return HTMLResponse(templates.get_template("no_password.html").render(), status_code=503)
     user = None
     header = request.headers.get("authorization", "")
     if header.lower().startswith("basic "):
         try:
             u, _, p = base64.b64decode(header[6:]).decode("utf-8").partition(":")
-            if secrets.compare_digest(u, cfg.user) and secrets.compare_digest(p, cfg.password):
+            if logins.enabled:
+                user = u if logins.check(u, p) else None
+            elif secrets.compare_digest(u, cfg.user) and secrets.compare_digest(p, cfg.password):
                 user = u
         except Exception:
             pass
     if user is None:
-        return Response("Sign in with CONSOLE_USER and CONSOLE_PASSWORD from your .env file.", status_code=401,
-                        headers={"WWW-Authenticate": 'Basic realm="Reg Tracker setup", charset="UTF-8"'})
+        hint = "Sign in with the login you were given." if logins.enabled else "Sign in with CONSOLE_USER and CONSOLE_PASSWORD from your .env file."
+        return Response(hint, status_code=401, headers={"WWW-Authenticate": 'Basic realm="Reg Tracker", charset="UTF-8"'})
     if request.method == "POST":
         # The browser resends basic-auth credentials to any site's form, so only accept forms from this console.
         origin = request.headers.get("origin") or request.headers.get("referer") or ""
@@ -140,8 +153,12 @@ def overview(request: Request):
         results = checks.run_all(conn, cfg)
         waiting = store.waiting_for_review(conn)
         run = store.last_run(conn)
+        latest = next((r for r in gaps_db.assessments(conn) if r["status"] == "done"), None)
+        latest_summary = charts.summary(gaps_db.items(conn, latest["assessment_id"])) if latest else None
     blocking = [c for c in results if c["status"] == "fail"]
-    return page(request, "overview.html", checks=results, blocking=blocking, waiting=waiting, run=run, run_state=run_state)
+    ready = round(100 * sum(1 for c in results if c["status"] == "ok") / len(results)) if results else 0
+    return page(request, "overview.html", checks=results, blocking=blocking, waiting=waiting, run=run, run_state=run_state,
+                latest=latest, latest_summary=latest_summary, ready=ready)
 
 
 @app.post("/mode")
@@ -454,9 +471,14 @@ def gaps_home(request: Request):
         imported = gaps_db.imported_packs(conn)
         docs = gaps_db.documents(conn)
         runs = gaps_db.assessments(conn)
+        latest = next((r for r in runs if r["status"] == "done"), None)
+        latest_summary = charts.summary(gaps_db.items(conn, latest["assessment_id"])) if latest else None
     counts = {s: sum(1 for r in ctx["rows"] if r["status"] == s) for s in ("applies", "upcoming", "not_applicable")}
+    for r in runs:
+        r["mix"] = charts.counts([{"rating": k} for k, n in (r["ratings"] or {}).items() for _ in range(n)])
     return page(request, "gaps.html", packs=gaps.load_packs(), imported=imported, systems=list(ctx["systems"].values()),
-                documents=docs, counts=counts, uncovered=ctx["uncovered"], assessments=runs, running=assess_state)
+                documents=docs, counts=counts, uncovered=ctx["uncovered"], assessments=runs, running=assess_state,
+                latest=latest, latest_summary=latest_summary)
 
 
 @app.post("/gaps/packs")
@@ -623,6 +645,16 @@ def _launch(assessment_id: int) -> bool:
     return True
 
 
+def _over_daily_cap(conn) -> str | None:
+    if cfg.max_assessments_per_day <= 0:
+        return None
+    n = conn.execute("SELECT count(*) AS n FROM reg.assessments WHERE created_at >= date_trunc('day', now())").fetchone()["n"]
+    if n >= cfg.max_assessments_per_day:
+        return (f"Today's limit of {cfg.max_assessments_per_day} assessment(s) is used up, to keep the AI bill in check. "
+                "Try again tomorrow, or raise MAX_ASSESSMENTS_PER_DAY.")
+    return None
+
+
 @app.post("/gaps/assess")
 async def gaps_assess(request: Request):
     form = await request.form()
@@ -633,6 +665,8 @@ async def gaps_assess(request: Request):
     with db() as conn:
         if not gaps_db.documents(conn):
             return back("/gaps/applicability", err="Upload at least one document first: the assessment rates your documents.")
+        if over := _over_daily_cap(conn):
+            return back("/gaps/applicability", err=over)
         try:
             aid = gaps_db.create_assessment(conn, selected, request.state.user)
         except ValueError as e:
@@ -642,7 +676,7 @@ async def gaps_assess(request: Request):
 
 
 @app.get("/gaps/assessments/{aid}", response_class=HTMLResponse)
-def gaps_assessment(request: Request, aid: int, view: str = "gaps"):
+def gaps_assessment(request: Request, aid: int, view: str = "overview"):
     with db() as conn:
         a = gaps_db.assessment(conn, aid)
         if a is None:
@@ -654,24 +688,26 @@ def gaps_assessment(request: Request, aid: int, view: str = "gaps"):
     counts["flagged"] = sum(1 for i in rows if i["status"] == "flagged")
     counts["open"] = sum(1 for i in rows if i["rating"] in gaps.OPEN_RATINGS and i["decision"] != "dismissed")
     counts["decided"] = sum(1 for i in rows if i["decision"] != "open" and i["rating"] in gaps.OPEN_RATINGS)
+    counts["to_review"] = sum(1 for i in rows if i["decision"] == "open" and i["rating"] in gaps.OPEN_RATINGS)
     if view == "met":
         shown = [i for i in rows if i["rating"] == "met"]
     elif view == "all":
         shown = rows
     else:
-        view = "gaps" if view != "themes" else view
+        view = view if view in ("overview", "gaps", "themes") else "overview"
         shown = [i for i in rows if i["rating"] in gaps.OPEN_RATINGS or i["status"] == "error"]
-    themes = gaps.crosswalk(rows, reqs) if view == "themes" else []
+    themes = gaps.crosswalk(rows, reqs)
     with db() as conn:
         latest = gaps_db.latest_in_chain(conn, aid)
         since = gaps_db.law_changes_since(conn, a) if a["status"] == "done" and latest else []
         changed = gaps_db.inputs_changed(conn, a) if a["status"] == "done" and latest else []
         tasks = gaps_db.tasks_outstanding(conn, aid)
         newer = conn.execute("SELECT assessment_id FROM reg.assessments WHERE based_on = %s ORDER BY 1 DESC LIMIT 1", (aid,)).fetchone()
+        profile = gaps_db.profile(conn)
     counts["carried"] = sum(1 for i in rows if i["carried_from"])
     return page(request, "gap_assessment.html", a=a, items=shown, counts=counts, view=view, themes=themes,
                 ratings=gaps.RATINGS, theme_labels=gaps.THEMES, running=assess_state.get(aid, False),
-                since=since, changed=changed, tasks=tasks, newer=newer)
+                since=since, changed=changed, tasks=tasks, newer=newer, s=charts.summary(rows), themes_n=len(themes), profile=profile)
 
 
 @app.post("/gaps/assessments/{aid}/retry")
@@ -720,6 +756,8 @@ async def gaps_update(request: Request, aid: int):
         a = gaps_db.assessment(conn, aid)
         if a is None or a["status"] != "done" or not gaps_db.latest_in_chain(conn, aid):
             return back(f"/gaps/assessments/{aid}", err="Only the latest finished assessment can be updated.")
+        if over := _over_daily_cap(conn):
+            return back(f"/gaps/assessments/{aid}", err=over)
         reasons: dict[str, str] = {}
         for c in gaps_db.law_changes_since(conn, a):
             for m in c["matches"]:
@@ -743,7 +781,7 @@ def _report_ctx(conn, aid: int) -> dict | None:
     reqs = {r["req_id"]: r for r in gaps_db.requirements(conn)}
     return {"a": a, "items": rows, "profile": gaps_db.profile(conn), "themes": gaps.crosswalk(rows, reqs),
             "ratings": gaps.RATINGS, "counts": {k: sum(1 for i in rows if i["rating"] == k) for k in gaps.RATINGS},
-            "packs": {p["id"]: p for p in gaps.load_packs()}}
+            "packs": {p["id"]: p for p in gaps.load_packs()}, "s": charts.summary(rows)}
 
 
 @app.get("/gaps/assessments/{aid}/report", response_class=HTMLResponse)
@@ -773,6 +811,19 @@ def gaps_export(aid: int):
                         i["owner"] or "", i["jira_key"] or "", i["carried_from"] or ""])
     return Response(out.getvalue(), media_type="text/csv",
                     headers={"Content-Disposition": f'attachment; filename="gap-assessment-{aid}.csv"'})
+
+
+@app.get("/gaps/assessments/{aid}/export.xlsx")
+def gaps_export_xlsx(aid: int):
+    import xlsx_export
+    with db() as conn:
+        ctx = _report_ctx(conn, aid)
+    if ctx is None:
+        return back("/gaps", err="Assessment not found.")
+    data = xlsx_export.workbook(ctx["a"], ctx["items"], ctx["profile"] or {}, ctx["themes"], gaps.RATINGS, ctx["packs"])
+    name = "".join(ch if ch.isalnum() else "-" for ch in (ctx["profile"] or {}).get("name", "assessment").lower()).strip("-")
+    return Response(data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f'attachment; filename="{name}-gap-assessment-{aid}.xlsx"'})
 
 
 @app.get("/gaps/assessments/{aid}/data.json")

@@ -1,93 +1,121 @@
 {% extends "base.html" %}
+{% import "_ui.html" as ui %}
 {% block title %}Gap assessment{% endblock %}
 {% block content %}
-<h1>Gap assessment</h1>
-<p class="lead">Where do you fall short today? Upload your AI inventory and governance documents. The tracker works out which
-   requirements apply to each AI system in each market where it is used, rates each one against quotes from your documents, and
-   suggests how to close every gap. You review each gap before it goes into the report.
-   <strong>This is a gap analysis for a person to review, not legal advice.</strong></p>
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Gap assessment</p>
+    <h1>Where do you fall short today?</h1>
+    <p class="lead">Upload your AI inventory and governance documents. The tracker works out which requirements apply to each AI system
+       in each market where it is used, rates each one against quotes from your documents, and suggests how to close every gap.
+       You review each gap before it goes into the report.</p>
+  </div>
+  <div class="actions-row">
+    <a class="button" href="/gaps/applicability">{{ ui.icon("play", "ic sm") }} Start an assessment</a>
+  </div>
+</div>
 
-<ol class="steps">
-  <li class="card">
-    <h2>1. Requirement packs</h2>
-    <p class="muted small">Summaries of each law in our own words, by region. Import the packs for the markets you and your AI systems operate in.
-       Voluntary standards (ISO/IEC 42001, NIST AI RMF) apply in every market once imported; their gaps are best practice, not legal duties.</p>
-    <table class="compact">
-      <tbody>
-      {% for p in packs %}
-        <tr>
-          <td><strong>{{ p.title }}</strong> <span class="muted">({{ "voluntary, every market" if p.voluntary else p.jurisdiction }}, {{ p.requirements|length }} requirements)</span><br>
-              {% if p.status == "draft" %}<span class="pill warn">draft</span>{% else %}<span class="pill off">needs review</span>{% endif %}
-              <span class="muted small">{{ p.note }}</span></td>
-          <td class="actions">
-            <form method="post" action="/gaps/packs" class="inline"><input type="hidden" name="pack" value="{{ p.id }}">
-              {% if p.id in imported %}
-                <span class="pill ok">imported</span>
-                <button class="link" name="action" value="import">Update</button>
-                <button class="link" name="action" value="remove">Remove</button>
-              {% else %}<button name="action" value="import">Import</button>{% endif %}
-            </form>
-          </td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-    {% if uncovered %}
-    <p class="flash err small"><strong>Not covered:</strong> {{ uncovered|join(", ") }}. You or your AI systems operate there, but no
-       imported pack covers it, so its laws are <strong>not assessed</strong>. Add a pack or read the report with that in mind.</p>
-    {% endif %}
+{% set n_imported = packs|selectattr("id", "in", imported)|list|length %}
+{% set steps = [
+  ("Import requirement packs", n_imported, "pack" if n_imported == 1 else "packs", "#packs", "Choose the laws and standards for your markets", n_imported > 0),
+  ("Add your AI inventory", systems|length, "AI system" if systems|length == 1 else "AI systems", "/gaps/inventory", "One row per system: where it's used and what it does", systems|length > 0),
+  ("Upload documents", documents|length, "document" if documents|length == 1 else "documents", "/gaps/documents", "Policies, procedures, DPIAs and model cards", documents|length > 0),
+  ("Check what applies, then assess", counts.applies, "checks apply", "/gaps/applicability", "Untick anything that doesn't apply, then start", assessments|length > 0),
+] %}
+<ol class="steps" aria-label="Steps">
+  {% for title, n, unit, href, hint, done in steps %}
+  <li class="step{{ ' done' if done }}">
+    <span class="step-n">{% if done %}{{ ui.icon("check", "ic sm") }}{% else %}{{ loop.index }}{% endif %}</span>
+    <h3>{{ title }}</h3>
+    <div><span class="step-stat">{{ n }}</span> <span class="muted small">{{ unit }}</span></div>
+    <p>{{ hint }}</p>
+    <a class="step-link" href="{{ href }}">{{ "Review" if done else "Start" }} {{ ui.icon("arrow", "ic sm") }}</a>
   </li>
-
-  <li class="card">
-    <h2>2. AI inventory</h2>
-    <p>{{ systems|length }} AI system{{ "" if systems|length == 1 else "s" }}.
-       {% for s in systems[:8] %}<code>{{ s.code }}</code>{{ ", " if not loop.last else "" }}{% endfor %}{% if systems|length > 8 %} …{% endif %}</p>
-    <p><a href="/gaps/inventory">Upload or view the inventory</a>: one row per system, with where it is used and what it does.</p>
-  </li>
-
-  <li class="card">
-    <h2>3. Documents</h2>
-    <p>{{ documents|length }} document{{ "" if documents|length == 1 else "s" }}: policies, procedures, DPIAs and model cards.</p>
-    <p><a href="/gaps/documents">Upload or view documents</a> (Word, PDF, Markdown or text). They stay in your database; the text of
-       the relevant passages is sent to your AI provider when you run an assessment.</p>
-  </li>
-
-  <li class="card">
-    <h2>4. Check what applies, then assess</h2>
-    <p><strong>{{ counts.applies }}</strong> requirement checks apply now · {{ counts.upcoming }} not in force yet ·
-       {{ counts.not_applicable }} checked and not applicable.</p>
-    <p><a class="button" href="/gaps/applicability">Review what applies and start an assessment</a></p>
-  </li>
+  {% endfor %}
 </ol>
 
+{% if uncovered %}
+<div class="flash err">{{ ui.icon("globe") }}<div><strong>Not covered:</strong> {{ uncovered|join(", ") }}. You or your AI systems operate there, but no
+   imported pack covers it, so its laws are <strong>not assessed</strong>. Add a pack below, or read the report with that in mind.</div></div>
+{% endif %}
+
+{% if latest_summary %}
+{% set c = latest_summary.counts %}
 <section class="card">
-  <h2>Assessments</h2>
+  <div class="card-head">
+    <div><h2>{{ ui.icon("chart") }} Latest result</h2>
+      <p class="muted small">Assessment #{{ latest.assessment_id }} · {{ latest.started_at.strftime("%d %b %Y") }} · by {{ latest.started_by }}</p></div>
+    <a class="button secondary" href="/gaps/assessments/{{ latest.assessment_id }}">Open it {{ ui.icon("arrow", "ic sm") }}</a>
+  </div>
+  <div class="hero">
+    <div class="hero-num">{{ c.pct_met }}%<small>of {{ c.total }} checks fully met</small></div>
+    <div>{{ ui.segment_bar(c, tall=True) }}{{ ui.legend(pal) }}</div>
+  </div>
+  <div class="kpis" style="margin-bottom:0">
+    {% for k in pal["keys"] %}{{ ui.kpi(pal.labels[k], c[k], (100 * c[k] / c.total)|round|int ~ "% of checks", k, k) }}{% endfor %}
+    {{ ui.kpi("High priority", latest_summary.priorities.high, "open gaps to start with", "gap", "alert") }}
+  </div>
+</section>
+{% endif %}
+
+<section class="card">
+  <div class="card-head"><div><h2>{{ ui.icon("history") }} Assessments</h2><p class="muted small">Every run, newest first. Updates re-check only what changed.</p></div></div>
   {% if assessments %}
+  <div class="table-wrap">
   <table>
-    <thead><tr><th scope="col">#</th><th scope="col">Started</th><th scope="col">By</th><th scope="col">Status</th><th scope="col">Checks</th><th scope="col">Open gaps</th><th scope="col">Model</th></tr></thead>
+    <thead><tr><th scope="col">#</th><th scope="col">Started</th><th scope="col">By</th><th scope="col">Status</th><th scope="col" style="min-width:200px">Results</th><th scope="col" class="num">Met</th><th scope="col" class="num">Open gaps</th><th scope="col"><span class="sr">Open</span></th></tr></thead>
     <tbody>
     {% for a in assessments %}
       <tr>
-        <td><a href="/gaps/assessments/{{ a.assessment_id }}">#{{ a.assessment_id }}</a></td>
-        <td>{{ (a.started_at or a.created_at).strftime("%Y-%m-%d %H:%M") }}</td>
+        <td><a href="/gaps/assessments/{{ a.assessment_id }}"><strong>#{{ a.assessment_id }}</strong></a>{% if a.based_on %}<br><span class="small muted">update of #{{ a.based_on }}</span>{% endif %}</td>
+        <td>{{ (a.started_at or a.created_at).strftime("%d %b %Y, %H:%M") }}</td>
         <td>{{ a.started_by }}</td>
         <td><span class="pill {{ {'done': 'ok', 'running': 'warn', 'failed': 'fail'}.get(a.status, 'off') }}">{{ a.status }}</span></td>
-        <td>{{ a.items }}</td>
-        <td>{{ a.open_gaps }}</td>
-        <td class="muted small">{{ a.model or "" }}</td>
+        <td>{% if a.mix.total %}{{ ui.segment_bar(a.mix) }}{% else %}<span class="muted small">{{ a.items }} checks</span>{% endif %}</td>
+        <td class="num">{% if a.mix.total %}{{ a.mix.pct_met }}%{% endif %}</td>
+        <td class="num"><strong>{{ a.open_gaps }}</strong></td>
+        <td><a href="/gaps/assessments/{{ a.assessment_id }}" aria-label="Open assessment {{ a.assessment_id }}">{{ ui.icon("arrow", "ic sm") }}</a></td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
-  {% else %}<p>No assessments yet.</p>{% endif %}
+  </div>
+  {% else %}
+  <div class="empty">{{ ui.icon("chart") }}<p>No assessments yet. Work through the steps above, or try the demo company below.</p></div>
+  {% endif %}
+</section>
+
+<section class="card" id="packs">
+  <div class="card-head"><div><h2>{{ ui.icon("shield") }} Requirement packs</h2>
+    <p class="muted small">Summaries of each law in our own words, by region. Import the packs for the markets you and your AI systems operate in.
+       Voluntary standards apply in every market once imported; their gaps are best practice, not legal duties.</p></div></div>
+  <div class="grid3">
+  {% for p in packs %}
+    <div class="kpi{{ ' met' if p.id in imported }}" style="display:flex;flex-direction:column;gap:6px">
+      <div class="row-between" style="align-items:flex-start">
+        <strong>{{ p.title }}</strong>
+        {% if p.id in imported %}<span class="badge r-met">{{ ui.icon("check", "ic sm") }}Imported</span>{% endif %}
+      </div>
+      <div class="small muted">{{ ui.icon("globe", "ic sm") }} {{ "Voluntary, every market" if p.voluntary else p.jurisdiction }} · {{ p.requirements|length }} requirements
+        · {% if p.status == "draft" %}<span class="pill warn">draft</span>{% else %}<span class="pill off">needs legal review</span>{% endif %}</div>
+      {% if p.note %}<details class="small"><summary style="margin:0;color:var(--muted)">About this pack</summary><p class="muted" style="margin:6px 0 0">{{ p.note }}</p></details>{% endif %}
+      <form method="post" action="/gaps/packs" class="inline" style="margin-top:auto"><input type="hidden" name="pack" value="{{ p.id }}">
+        {% if p.id in imported %}
+          <button name="action" value="import">{{ ui.icon("refresh", "ic sm") }} Update</button>
+          <button class="link" name="action" value="remove">Remove</button>
+        {% else %}<button class="primary" name="action" value="import">{{ ui.icon("download", "ic sm") }} Import</button>{% endif %}
+      </form>
+    </div>
+  {% endfor %}
+  </div>
 </section>
 
 <section class="card subtle">
-  <h2>Try it with the demo company</h2>
-  <p>Load the fictional Contoso Pay: six AI systems across the EU, UK, South Africa and Zimbabwe, an AI governance policy, a data
-     protection policy and one DPIA, with gaps planted for the assessment to find. It also imports every pack.</p>
+  <div class="card-head"><div><h2>{{ ui.icon("building") }} Try it with the demo company</h2>
+  <p class="muted small">Load the fictional Contoso Pay: six AI systems across the EU, UK, South Africa and Zimbabwe, an AI governance policy, a data
+     protection policy and one DPIA, with gaps planted for the assessment to find. It also imports every law pack.</p></div></div>
   <form method="post" action="/gaps/demo" class="inline">
-    <button name="action" value="load">Load the demo set</button>
+    <button name="action" value="load">{{ ui.icon("download", "ic sm") }} Load the demo set</button>
     <button name="action" value="remove" class="link">Remove the demo set</button>
   </form>
 </section>

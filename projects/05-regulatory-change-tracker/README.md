@@ -84,8 +84,10 @@ A 20-control library across AI governance, privacy, security, credit and complia
 05-regulatory-change-tracker/
 ├── README.md · QUICKSTART.md · BUILD-GUIDE.md · docker-compose.yml · .env.example
 ├── docker-compose.public-demo.yml   the public read-only demo (Caddy, read-only console)
-├── deploy/             Caddyfile for the public demo
-├── docs/               public-demo.md · video-script.md · n8n-template.md
+├── docker-compose.server.yml        a hosted copy for invited people (Caddy, named logins, daily limit)
+├── docker-compose.local-copy.yml    runs that hosted copy beside your everyday stack, to test it
+├── deploy/             Caddyfiles for the public demo and the hosted copy
+├── docs/               hosting.md · public-demo.md · video-script.md · n8n-template.md
 ├── init-db/            00 database (UTC) · 01 schema and functions · 02 markets, controls, profile, sources
 │                       03 settings, configuration log, source catalogue · 04 gap assessment (03 and 04 also applied on every start)
 ├── setup/              bootstrap.sh + make-credentials.js: credentials from .env, import and publish both workflows
@@ -95,7 +97,7 @@ A 20-control library across AI governance, privacy, security, credit and complia
 ├── mock-regulators/    server.py: five fictional regulators, day1 / day2
 ├── workflows/          01-regulatory-change-tracker.json · 02-gap-assessment.json (built by build-gap-workflow.js)
 │                       code/ (every Code node as a .js file)
-├── scripts/            mock_jira.py · seed-public-demo.sh
+├── scripts/            mock_jira.py · seed-public-demo.sh · manage-users.sh
 ├── evaluation/         evaluate.py · golden.json · test-verify-briefs.js · fixture-live-run-2.json · reset.sql
 │                       evaluate_gaps.py · gap-golden.json · test-verify-assessment.js
 └── assets/             screenshots
@@ -241,7 +243,7 @@ Everything below is done in the setup console (http://localhost:8080); nothing n
 - **Data sent to the AI provider** (Anthropic or NVIDIA): public regulatory text, your company profile and your control library. No personal or customer data.
 - **Nothing is sent to the author.** The usage report on the Feedback page holds counts and settings only, and leaves only if someone clicks the link and submits the GitHub issue themselves.
 - **Audit trail:** every document version, change, triage, brief, verification result, review decision (who, when, note) and task is stored, and every change made in the setup console (who, when, what) is logged in `reg.config_changes`.
-- **Setup console:** password-protected (`CONSOLE_PASSWORD`; it refuses to run with none or `change-me`), refuses forms sent from other sites, and listens on this computer only (`127.0.0.1`). To reach it from other machines, put it behind HTTPS (a reverse proxy) rather than publishing the port. Secrets stay in `.env`; the Slack webhook is never shown again once saved, and is masked in the log. **Read-only mode** (`CONSOLE_READ_ONLY=true`) drops the password so the public demo can be browsed: use it only on a demo server with fictional data.
+- **Setup console:** password-protected (`CONSOLE_PASSWORD`; it refuses to run with none or `change-me`), refuses forms sent from other sites, and listens on this computer only (`127.0.0.1`). To reach it from other machines, put it behind HTTPS (a reverse proxy) rather than publishing the port. Secrets stay in `.env`; the Slack webhook is never shown again once saved, and is masked in the log. **Read-only mode** (`CONSOLE_READ_ONLY=true`) drops the password so the public demo can be browsed: use it only on a demo server with fictional data. **Hosted for invited people** ([docs/hosting.md](docs/hosting.md)): a named login per person (`CONSOLE_USERS_FILE`, checked by both Caddy and the console) and a daily limit on assessments (`MAX_ASSESSMENTS_PER_DAY`).
 - **Respectful fetching:** prefer official feeds and APIs; the collector identifies itself, checks each source at most once per `check_every_hours`, and caps items per run. Check each site's terms before adding it.
 - **Prompt injection:** publications are passed as data, the prompts tell Claude to ignore instructions inside them, outputs are fixed JSON schemas, and code checks the results.
 

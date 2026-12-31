@@ -1,0 +1,49 @@
+# Hosted install for invited people (demos to prospective clients): HTTPS, a named login per person, uploads and assessments.
+# Everyone signed in works in the same workspace and sees the same company, documents and results.
+#
+#   ./scripts/manage-users.sh add <name>      # at least one login first
+#   docker compose --profile demo -f docker-compose.yml -f docker-compose.server.yml up -d --build
+#
+# See docs/hosting.md. For an open, look-but-don't-touch copy use docker-compose.public-demo.yml instead.
+
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports:
+      - "${SERVER_HTTP_PORT:-80}:80"
+      - "${SERVER_HTTPS_PORT:-443}:443"
+    environment:
+      SERVER_SITE: "${SERVER_SITE:?Set SERVER_SITE in .env (your domain, or :80 for a local test)}"
+    volumes:
+      - ./deploy/Caddyfile.server:/etc/caddy/Caddyfile:ro
+      - ./deploy/users:/etc/caddy/users:ro
+      - caddy_data:/data
+    depends_on: [console, n8n]
+
+  console:
+    environment:
+      CONSOLE_USERS_FILE: /run/users/users.txt
+      MAX_ASSESSMENTS_PER_DAY: ${MAX_ASSESSMENTS_PER_DAY:-5}
+      N8N_PUBLIC_URL: ${SERVER_PUBLIC_URL:?Set SERVER_PUBLIC_URL in .env, e.g. https://reg-tracker.example.com}
+    volumes:
+      - ./deploy/users:/run/users:ro
+    ports: !override
+      - "127.0.0.1:${CONSOLE_PORT:-8080}:8080"   # only Caddy and this server reach it
+
+  n8n:
+    environment:
+      WEBHOOK_URL: ${SERVER_PUBLIC_URL}/
+    ports: !override
+      - "127.0.0.1:${N8N_PORT:-5678}:5678"       # the editor stays on the server; reach it with an SSH tunnel
+
+  mock-regulators:
+    ports: !override
+      - "127.0.0.1:${MOCK_REGULATORS_PORT:-8090}:8090"
+
+  mock-jira:
+    ports: !override
+      - "127.0.0.1:${MOCK_JIRA_PORT:-8089}:8089"
+
+volumes:
+  caddy_data:

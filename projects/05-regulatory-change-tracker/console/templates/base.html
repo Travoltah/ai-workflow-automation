@@ -8,42 +8,77 @@
 {% block head %}{% endblock %}
 </head>
 <body>
-<header class="top">
-  <div class="brand">Reg Tracker <span>setup console</span></div>
-  <nav aria-label="Main">
-    {% for href, label in [("/", "Overview"), ("/profile", "Profile"), ("/markets", "Markets"), ("/controls", "Controls"),
-                           ("/sources", "Sources"), ("/gaps", "Gap assessment"), ("/settings", "Settings"), ("/feedback", "Feedback"),
-                           ("/activity", "Activity")] %}
-      <a href="{{ href }}"{% if path == href or (href != "/" and path.startswith(href)) %} aria-current="page"{% endif %}>{{ label }}</a>
-    {% endfor %}
-  </nav>
-  <div class="links">
-    <a href="{{ public }}/webhook/reg/review" target="_blank" rel="noopener">Review queue ↗</a>
-    <a href="{{ public }}/webhook/reg/report" target="_blank" rel="noopener">Report ↗</a>
+{% import "_ui.html" as ui %}
+<a class="skip" href="#main">Skip to content</a>
+<input type="checkbox" id="nav-toggle" class="nav-toggle" aria-hidden="true" tabindex="-1">
+<div class="shell">
+  <aside class="side" aria-label="Main">
+    <a class="brand" href="/">
+      <span class="brand-mark">{{ ui.icon("shield", "ic") }}</span>
+      <span class="brand-text"><strong>Reg Tracker</strong><span>AI &amp; data governance</span></span>
+    </a>
+    {% set nav_groups = [
+      ("", [("/", "Overview", "home")]),
+      ("Gap assessment", [("/gaps", "Assessments", "chart"), ("/gaps/inventory", "AI inventory", "bot"),
+                          ("/gaps/documents", "Documents", "file"), ("/gaps/applicability", "What applies", "list-checks")]),
+      ("Change tracker", [("/sources", "Sources", "rss"), ("/controls", "Controls", "clipboard")]),
+      ("Organisation", [("/profile", "Company profile", "building"), ("/markets", "Markets", "globe"), ("/settings", "Settings", "sliders")]),
+      ("Help", [("/feedback", "Feedback", "message"), ("/activity", "Activity", "history")]),
+    ] %}
+    <nav>
+      {% for heading, links in nav_groups %}
+        {% if heading %}<p class="side-h">{{ heading }}</p>{% endif %}
+        <ul>
+        {% for href, label, ic in links %}
+          {% set current = path == href or (href not in ("/", "/gaps") and path.startswith(href)) or (href == "/gaps" and path.startswith("/gaps/assessments")) %}
+          <li><a href="{{ href }}"{% if current %} aria-current="page"{% endif %}>{{ ui.icon(ic) }}<span>{{ label }}</span></a></li>
+        {% endfor %}
+        {% if heading == "Change tracker" %}
+          <li><a href="{{ public }}/webhook/reg/review" target="_blank" rel="noopener">{{ ui.icon("inbox") }}<span>Review queue</span>{{ ui.icon("external", "ic xs") }}</a></li>
+          <li><a href="{{ public }}/webhook/reg/report" target="_blank" rel="noopener">{{ ui.icon("newspaper") }}<span>Change report</span>{{ ui.icon("external", "ic xs") }}</a></li>
+        {% endif %}
+        </ul>
+      {% endfor %}
+    </nav>
+    <div class="side-foot">
+      {{ ui.icon("user", "ic sm") }}<span>{% if read_only %}Read-only demo{% else %}Signed in as <strong>{{ user }}</strong>{% endif %}</span>
+    </div>
+  </aside>
+  <label for="nav-toggle" class="scrim" aria-hidden="true"></label>
+
+  <div class="content">
+    <header class="topbar">
+      <label for="nav-toggle" class="menu-btn" title="Menu">{{ ui.icon("menu") }}<span class="sr">Menu</span></label>
+      <span class="topbar-title">{{ self.title() }}</span>
+      {% if read_only %}<span class="chip info">Read-only demo</span>
+      {% elif settings.mode == "demo" %}<span class="chip warn">Demo mode</span>{% endif %}
+    </header>
+
+    {% if read_only %}
+    <div class="mode-banner ro" role="status">
+      <strong>Read-only demo:</strong> look around freely; saving, runs and decisions are switched off.
+      <a href="https://github.com/Travoltah/ai-workflow-automation/tree/main/projects/05-regulatory-change-tracker" rel="noopener">Install your own copy</a> in about 10 minutes.
+    </div>
+    {% elif settings.mode == "demo" %}
+    <div class="mode-banner" role="status">
+      <strong>Demo mode:</strong> fictional regulators, a fictional company and a mock Jira.
+      {% if path != "/" %}<a href="/">Switch to your organisation</a> on the Overview page when you're ready.{% endif %}
+    </div>
+    {% endif %}
+
+    <main id="main">
+      {% for m in ok %}<div class="flash ok" role="status">{{ ui.icon("met", "ic") }}<div>{{ m }}</div></div>{% endfor %}
+      {% for m in err %}<div class="flash err" role="alert">{{ ui.icon("alert", "ic") }}<div>{{ m }}</div></div>{% endfor %}
+      {% if errors %}
+      <div class="flash err" role="alert">{{ ui.icon("alert", "ic") }}
+        <div><strong>Not saved yet. Please fix:</strong>
+        <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
+      </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="foot">Every change is recorded under <a href="/activity">Activity</a> · Reg Tracker {{ version }} · A gap analysis for people to review, not legal advice</footer>
   </div>
-</header>
-{% if read_only %}
-<div class="mode-banner ro" role="status">
-  <strong>Read-only demo:</strong> look around freely; saving, runs and decisions are switched off.
-  <a href="https://github.com/Travoltah/ai-workflow-automation/tree/main/projects/05-regulatory-change-tracker" rel="noopener">Install your own copy</a> in about 10 minutes.
 </div>
-{% elif settings.mode == "demo" %}
-<div class="mode-banner" role="status">
-  <strong>Demo mode:</strong> fictional regulators, a fictional company and a mock Jira.
-  {% if path != "/" %}<a href="/">Switch to your organisation</a> on the Overview page when you're ready.{% endif %}
-</div>
-{% endif %}
-<main>
-  {% for m in ok %}<div class="flash ok" role="status">{{ m }}</div>{% endfor %}
-  {% for m in err %}<div class="flash err" role="alert">{{ m }}</div>{% endfor %}
-  {% if errors %}
-  <div class="flash err" role="alert">
-    <strong>Not saved yet. Please fix:</strong>
-    <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
-  </div>
-  {% endif %}
-  {% block content %}{% endblock %}
-</main>
-<footer class="foot">{% if read_only %}Read-only demo{% else %}Signed in as {{ user }}{% endif %} · Every change here is recorded under <a href="/activity">Activity</a> · Reg Tracker {{ version }}</footer>
 </body>
 </html>

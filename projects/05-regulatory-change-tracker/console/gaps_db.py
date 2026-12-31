@@ -237,7 +237,9 @@ def retry_errors(conn, assessment_id: int, who: str) -> int:
 def assessments(conn) -> list[dict]:
     return conn.execute("""SELECT a.*, (SELECT count(*) FROM reg.assessment_items i WHERE i.assessment_id = a.assessment_id) AS items,
                               (SELECT count(*) FROM reg.assessment_items i WHERE i.assessment_id = a.assessment_id
-                                  AND i.rating IN ('gap', 'no_evidence', 'partial') AND i.decision <> 'dismissed') AS open_gaps
+                                  AND i.rating IN ('gap', 'no_evidence', 'partial') AND i.decision <> 'dismissed') AS open_gaps,
+                              (SELECT jsonb_object_agg(rating, n) FROM (SELECT rating, count(*) AS n FROM reg.assessment_items i
+                                  WHERE i.assessment_id = a.assessment_id AND rating IS NOT NULL GROUP BY rating) x) AS ratings
                            FROM reg.assessments a ORDER BY assessment_id DESC LIMIT 50""").fetchall()
 
 
@@ -252,7 +254,7 @@ def assessment(conn, assessment_id: int) -> dict | None:
 
 def items(conn, assessment_id: int) -> list[dict]:
     """Items with their requirement and system, ranked: open gaps by priority first."""
-    rows = conn.execute("""SELECT i.*, r.title, r.framework, r.ref, r.jurisdiction, r.theme, r.severity, r.requirement, r.pack_status,
+    rows = conn.execute("""SELECT i.*, r.title, r.framework, r.ref, r.pack, r.jurisdiction, r.theme, r.severity, r.requirement, r.pack_status,
                                   s.code AS system_code
                            FROM reg.assessment_items i JOIN reg.requirements r USING (req_id)
                            LEFT JOIN reg.ai_systems s ON s.system_id = i.system_id

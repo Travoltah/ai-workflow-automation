@@ -8,53 +8,111 @@
 <link rel="stylesheet" href="/static/report.css">
 </head>
 <body class="report">
-<main>
-<header>
-  <p class="muted">Governance gap assessment #{{ a.assessment_id }} · {{ a.as_of }} · Reg Tracker {{ version }}</p>
-  <h1>{{ profile.name }}</h1>
-  <p>{{ profile.description }}</p>
+{% import "_ui.html" as ui %}
+{% set c = s.counts %}
+<header class="r-band">
+  <div class="r-band-in">
+    <div>
+      <p class="eyebrow" style="color:#5eead4">Governance gap assessment #{{ a.assessment_id }}</p>
+      <h1>{{ profile.name }}</h1>
+      <p class="r-sub">{{ profile.description }}</p>
+      <p class="r-meta">{{ ui.icon("history", "ic sm") }} As of {{ a.as_of.strftime("%d %B %Y") }} · rated by {{ a.model }} ({{ a.provider }}) · Reg Tracker {{ version }}</p>
+    </div>
+    <div class="actions-row no-print">
+      <button class="primary" onclick="window.print()">{{ ui.icon("printer", "ic sm") }} Print or save as PDF</button>
+      <a class="button secondary" href="/gaps/assessments/{{ a.assessment_id }}/export.xlsx">{{ ui.icon("table", "ic sm") }} Excel</a>
+    </div>
+  </div>
 </header>
 
+<main>
 <section>
   <h2>Summary</h2>
-  <table class="compact">
-    <tbody><tr>
-      <th scope="row">Gaps</th><td>{{ counts.gap }}</td><th scope="row">No evidence</th><td>{{ counts.no_evidence }}</td>
-      <th scope="row">Partly met</th><td>{{ counts.partial }}</td><th scope="row">Met</th><td>{{ counts.met }}</td>
-    </tr></tbody>
-  </table>
-  <p class="small">Covered: {% for pid in a.snapshot.packs %}{{ packs[pid].title if pid in packs else pid }}{{ ", " if not loop.last else "" }}{% endfor %}.
+  <div class="kpis r-tiles">
+    {% for k in pal["keys"] %}
+    <div class="kpi {{ k }}">
+      <div class="kpi-top">{{ ui.icon(k, "ic sm") }}<span>{{ pal.labels[k] }}</span></div>
+      <div class="kpi-value">{{ c[k] }}</div>
+      <div class="kpi-sub">{{ (100 * c[k] / c.total)|round|int if c.total else 0 }}% of {{ c.total }} checks</div>
+    </div>
+    {% endfor %}
+    <div class="kpi accent">
+      <div class="kpi-top">{{ ui.icon("alert", "ic sm") }}<span>Open gaps</span></div>
+      <div class="kpi-value">{{ c.open }}</div>
+      <div class="kpi-sub">{{ s.priorities.high }} high · {{ s.priorities.medium }} medium · {{ s.priorities.low }} low</div>
+    </div>
+  </div>
+  {{ ui.segment_bar(c, tall=True) }}
+  {{ ui.legend(pal) }}
+  <p class="small r-scope">Covered: {% for pid in a.snapshot.packs %}{{ packs[pid].title if pid in packs else pid }}{{ ", " if not loop.last else "" }}{% endfor %}.
      {% if a.snapshot.uncovered_markets %}<strong>Not assessed (no requirement pack): {{ a.snapshot.uncovered_markets|join(", ") }}.</strong>{% endif %}
      Documents: {% for d in a.snapshot.documents %}{{ d.title }}{{ ", " if not loop.last else "" }}{% endfor %}.
-     Rated by {{ a.model }} ({{ a.provider }}); every quote checked word for word against the documents; each gap reviewed by a person
-     (accepted, dismissed with a reason, or still open as shown).</p>
-  <p class="small"><strong>This is a gap analysis, not legal advice.</strong> Requirements are summaries in our own words; check
-     them against the official text. Packs marked draft or needs review have not yet been checked by a lawyer.</p>
+     Every quote was checked word for word against the documents, and each gap was reviewed by a person (accepted, dismissed with a reason, or still open as shown).</p>
+</section>
+
+{% macro result_table(rows, head) %}
+<table class="r-table">
+  <thead><tr><th scope="col">{{ head }}</th>
+    {% for k in pal["keys"] %}<th scope="col" class="num"><span class="sw" style="background:{{ pal.fill[k] }}"></span>{{ pal.labels[k] }}</th>{% endfor %}
+    <th scope="col" style="width:22%">Mix</th><th scope="col" class="num">Open</th><th scope="col" class="num">Total</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr><th scope="row">{{ r.label }}</th>
+      {% for k in pal["keys"] %}<td class="num"><span class="cnt" style="{% if r[k] %}background:{{ pal.tint[k] }};color:{{ pal.text[k] }}{% endif %}">{{ r[k] }}</span></td>{% endfor %}
+      <td>{{ ui.segment_bar(r) }}</td>
+      <td class="num"><strong>{{ r.open }}</strong></td><td class="num">{{ r.total }}</td></tr>
+  {% endfor %}
+    <tr class="r-all"><th scope="row">All</th>
+      {% for k in pal["keys"] %}<td class="num"><span class="cnt" style="background:{{ pal.tint[k] }};color:{{ pal.text[k] }}">{{ c[k] }}</span></td>{% endfor %}
+      <td>{{ ui.segment_bar(c) }}</td><td class="num"><strong>{{ c.open }}</strong></td><td class="num"><strong>{{ c.total }}</strong></td></tr>
+  </tbody>
+</table>
+{% endmacro %}
+
+<section>
+  <h2>Results by law</h2>
+  {{ result_table(s.by_law, "Law") }}
 </section>
 
 <section>
-  <h2>Actions, by theme</h2>
+  <h2>Results by AI system</h2>
+  {{ result_table(s.by_system, "Subject") }}
+</section>
+
+<section class="r-avoid">
+  <h2>Where the open gaps are</h2>
+  {{ ui.heatmap(s.heat) }}
+</section>
+
+<section>
+  <h2>Action plan, by theme</h2>
+  <p class="small muted">One procedure or policy change can close the gaps in several frameworks and markets at once. Biggest first.</p>
+  <ol class="r-themes">
   {% for g in themes %}
-    <h3>{{ g.label }}</h3>
-    <p class="muted small">{{ g.count }} open · {{ g.frameworks|join(" · ") }} · {{ g.subjects|join(", ") }}</p>
-    {% for n in g.notes %}<p class="small"><strong>{{ n }}</strong></p>{% endfor %}
-    <ul>{% for i in g["items"] %}<li>{{ i.fix_edited or i.suggested_fix or i.title }} <span class="muted small">({{ i.title }}, {{ i.jurisdiction }}, {{ i.subject_label }}{% if i.decision == "accepted" %}, accepted{% endif %})</span></li>{% endfor %}</ul>
-  {% else %}<p>No open gaps.</p>{% endfor %}
+    <li class="r-avoid">
+      <div class="row-between"><h3>{{ g.label }}</h3><span class="badge r-gap">{{ g.count }} open</span></div>
+      <p class="muted small" style="margin:0">{{ g.frameworks|join(" · ") }} · {{ g.subjects|join(", ") }}</p>
+      {% for n in g.notes %}<p class="small"><strong>{{ n }}</strong></p>{% endfor %}
+      <ul>{% for i in g["items"] %}<li>{{ i.fix_edited or i.suggested_fix or i.title }} <span class="muted small">({{ i.title }}, {{ i.jurisdiction }}, {{ i.system_code or "organisation" }}{% if i.decision == "accepted" %}, accepted{% endif %})</span></li>{% endfor %}</ul>
+    </li>
+  {% else %}<li>No open gaps.</li>{% endfor %}
+  </ol>
 </section>
 
-<section>
+<section class="r-break r-wide">
   <h2>Gap register</h2>
-  <table class="register">
+  <table class="r-table register">
+    <colgroup><col class="c-p"><col class="c-req"><col class="c-sub"><col class="c-r"><col class="c-find"><col class="c-fix"><col class="c-rev"></colgroup>
     <thead><tr><th scope="col">Priority</th><th scope="col">Requirement</th><th scope="col">Subject</th><th scope="col">Rating</th><th scope="col">Finding and evidence</th><th scope="col">Fix</th><th scope="col">Review</th></tr></thead>
     <tbody>
     {% for i in items if i.rating in ("gap", "no_evidence", "partial") %}
-      <tr class="{{ i.decision }}">
-        <td>{{ i.priority or "" }}</td>
-        <td><strong>{{ i.title }}</strong><br><span class="small">{{ i.framework.split(" (")[0] }} {{ i.ref }} ({{ i.jurisdiction }})</span></td>
-        <td>{{ i.subject_label }}</td>
-        <td>{{ ratings[i.rating] }}</td>
-        <td>{{ i.finding }}{% for e in i.evidence %}<br><span class="small">“{{ e.quote }}” ({{ e.title }})</span>{% endfor %}</td>
-        <td>{{ i.fix_edited or i.suggested_fix or "" }}{% if i.effort %} <span class="small">({{ i.effort }})</span>{% endif %}</td>
+      <tr class="{{ i.decision }}" style="box-shadow: inset 4px 0 0 {{ pal.fill[i.rating] }}">
+        <td>{{ ui.priority_badge(i.priority) }}</td>
+        <td><strong>{{ i.title }}</strong><br><span class="small muted">{{ cite(i) }} ({{ i.jurisdiction }})</span></td>
+        <td>{{ i.system_code or "Organisation" }}</td>
+        <td>{{ ui.rating_badge(i.rating, pal.labels) }}</td>
+        <td>{{ i.finding }}{% for e in i.evidence %}<br><span class="small muted">“{{ e.quote }}” ({{ e.title }})</span>{% endfor %}</td>
+        <td>{{ i.fix_edited or i.suggested_fix or "" }}{% if i.effort %} <span class="small muted">({{ i.effort }} effort)</span>{% endif %}</td>
         <td class="small">{{ i.decision }}{% if i.reviewer %} by {{ i.reviewer }}{% endif %}{% if i.review_note %}: {{ i.review_note }}{% endif %}{% if i.owner %}<br>Owner: {{ i.owner }}{% endif %}{% if i.jira_key %}<br>Jira {{ i.jira_key }}{% endif %}{% if i.carried_from %}<br>(from #{{ i.carried_from }}){% endif %}</td>
       </tr>
     {% endfor %}
@@ -62,18 +120,22 @@
   </table>
 </section>
 
-<section>
+<section class="r-wide">
   <h2>Requirements met</h2>
-  <table class="register">
+  <table class="r-table register met">
+    <colgroup><col class="c-req"><col class="c-sub"><col class="c-ev"></colgroup>
     <thead><tr><th scope="col">Requirement</th><th scope="col">Subject</th><th scope="col">Evidence</th></tr></thead>
     <tbody>
     {% for i in items if i.rating == "met" %}
-      <tr><td>{{ i.title }} <span class="small">({{ i.framework.split(" (")[0] }} {{ i.ref }}, {{ i.jurisdiction }})</span></td><td>{{ i.subject_label }}</td>
+      <tr style="box-shadow: inset 4px 0 0 {{ pal.fill.met }}"><td>{{ i.title }} <span class="small muted">({{ cite(i) }}, {{ i.jurisdiction }})</span></td><td>{{ i.system_code or "Organisation" }}</td>
           <td class="small">{% for e in i.evidence %}“{{ e.quote }}” ({{ e.title }}){{ "; " if not loop.last else "" }}{% endfor %}</td></tr>
     {% endfor %}
     </tbody>
   </table>
 </section>
+
+<p class="small muted r-foot"><strong>This is a gap analysis, not legal advice.</strong> Requirements are summaries in our own words; check
+   them against the official text. Packs marked draft or needs review have not yet been checked by a lawyer.</p>
 </main>
 </body>
 </html>

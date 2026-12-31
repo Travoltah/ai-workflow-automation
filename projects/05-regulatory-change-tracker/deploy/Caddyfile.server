@@ -1,0 +1,53 @@
+# Hosted install for invited people: HTTPS and a login in front of everything.
+# The logins are deploy/users/users.txt (`name bcrypt-hash` per line; scripts/manage-users.sh writes it). The console checks
+# the same file again, so a request that gets past Caddy still needs a valid login.
+# The n8n editor, its API and the internal webhooks are never exposed; reach the editor with an SSH tunnel.
+# SERVER_SITE is a domain (the HTTPS certificate is automatic), or :80 for a plain-HTTP local test.
+
+{$SERVER_SITE} {
+	encode gzip
+	header {
+		X-Robots-Tag "noindex, nofollow"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		-Server
+	}
+
+	# Documents are capped at 10 MB by the console; refuse anything much bigger before it reaches it. The size check
+	# answers with a message; max_size is the backstop for uploads that do not say their size up front.
+	# 13 MB or more, by the size the browser declares.
+	@tooBig header_regexp Content-Length ^(1[3-9][0-9]{6}|[2-9][0-9]{7}|[0-9]{9,})$
+	handle @tooBig {
+		respond "That file is too large: documents can be up to 10 MB. Go back and choose a smaller file." 413 {
+			close
+		}
+	}
+	request_body {
+		max_size 12MB
+	}
+
+	route {
+		basic_auth {
+			import /etc/caddy/users/users.txt
+		}
+
+		# The browser resends the login to any site, so refuse changes that another site's page tries to make.
+		@crossSite {
+			not method GET HEAD
+			header Sec-Fetch-Site cross-site
+		}
+		respond @crossSite "Refused: this request came from another site." 403
+
+		# The review queue, its decisions and the report, served by n8n.
+		@pages path /webhook/reg/review /webhook/reg/decide /webhook/reg/report
+		reverse_proxy @pages n8n:5678
+
+		# Anything else n8n would answer (editor, REST API, run and assessment webhooks) stays private.
+		@n8n path /webhook/* /webhook-test/* /rest/* /api/* /form/* /signin* /setup* /healthz*
+		respond @n8n "Not available here." 404
+
+		# Everything else is the setup console.
+		reverse_proxy console:8080
+	}
+}

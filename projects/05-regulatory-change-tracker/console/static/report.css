@@ -1,14 +1,52 @@
-/* The printable gap assessment report: plain, dense and readable on paper. */
+/* The printable gap assessment report: the same colours as the console, readable on paper; print keeps the colours. */
 body.report { background: #fff; }
-body.report main { max-width: 1100px; margin: 0 auto; padding: 24px; }
-body.report h2 { border-bottom: 2px solid var(--line); padding-bottom: 4px; margin-top: 32px; }
-table.register { width: 100%; font-size: 13px; }
+.r-band { background: linear-gradient(135deg, #0b1324, #16213a 60%, #134e4a); color: #fff; }
+.r-band-in { max-width: 1120px; margin: 0 auto; padding: 28px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
+.r-band h1 { color: #fff; font-size: 32px; margin: 2px 0 4px; }
+.r-sub { margin: 0; color: #cbd5e1; max-width: 760px; }
+.r-meta { margin: 10px 0 0; font-size: 13px; color: #94a3b8; }
+body.report main { max-width: 1120px; margin: 0 auto; padding: 8px 24px 40px; }
+body.report h2 { font-size: 20px; border-bottom: 2px solid var(--line); padding-bottom: 6px; margin: 30px 0 14px; }
+.r-tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 800px) { .r-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.r-scope { margin-top: 14px; color: var(--ink-2); }
+table.r-table { font-size: 13.5px; }
+table.r-table thead th .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: 0; }
+table.r-table td, table.r-table th { padding: 8px 10px; vertical-align: middle; }
+table.r-table .cnt { display: inline-block; min-width: 30px; padding: 1px 8px; border-radius: 999px; font-weight: 700; text-align: center; }
+table.r-table tr.r-all > * { border-top: 2px solid var(--line-2); background: #f8fafc; }
+table.r-table .seg { height: 10px; }
 table.register td { vertical-align: top; }
+table.register col.c-p { width: 7%; } table.register col.c-req { width: 16%; } table.register col.c-sub { width: 9%; }
+table.register col.c-r { width: 9%; } table.register col.c-find { width: 27%; } table.register col.c-fix { width: 21%; } table.register col.c-rev { width: 11%; }
+table.register.met col.c-req { width: 35%; } table.register.met col.c-sub { width: 12%; } table.register.met col.c-ev { width: 53%; }
 table.register tr.dismissed td { color: var(--muted); text-decoration: line-through; }
 table.register tr.dismissed td:last-child { text-decoration: none; }
+ol.r-themes { padding-left: 22px; }
+ol.r-themes > li { margin: 0 0 16px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; }
+ol.r-themes h3 { margin: 0; }
+ol.r-themes ul { margin: 8px 0 0; padding-left: 18px; font-size: 14px; }
+.r-foot { margin-top: 28px; }
 @media print {
+  @page { size: A4; margin: 14mm 12mm; }
+  body.report { font-size: 12px; }
+  .r-band { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .r-band-in { padding: 18px 0; }
   body.report main { padding: 0; max-width: none; }
   a { color: inherit; text-decoration: none; }
   h2, h3 { break-after: avoid; }
-  tr { break-inside: avoid; }
+  tr, .r-avoid, .kpi { break-inside: avoid; }
+  .r-break { break-before: page; }
+  /* The registers are wide: landscape pages, set column widths, smaller text, so rows stay short. */
+  @page wide { size: A4 landscape; margin: 10mm; }
+  .r-wide { page: wide; }
+  table.register { font-size: 9.5px; table-layout: fixed; }
+  table.register th, table.register td { padding: 4px 6px; }
+  table.register .badge { font-size: 9px; padding: 0 6px; }
+  table.register .ic { width: 10px; height: 10px; }
+  table.register .small, table.register td { font-size: 9.5px; }
+  table.register tr { break-inside: auto; }
+  ol.r-themes ul { font-size: 11px; }
+  ol.r-themes > li { padding: 8px 12px; margin-bottom: 10px; }
+  details.tview { display: none; }
 }

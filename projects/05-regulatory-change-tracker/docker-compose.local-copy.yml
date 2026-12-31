@@ -1,0 +1,25 @@
+# A second, separate copy of the hosted install on the same computer, to test it before it goes on a server.
+# Its own containers, database and volumes (project name reg-local-copy); the everyday stack is not touched.
+#
+#   COMPOSE="docker compose -p reg-local-copy --env-file .env --env-file .env.local-copy -f docker-compose.yml -f docker-compose.server.yml -f docker-compose.local-copy.yml"
+#   $COMPOSE --profile demo up -d --build
+#
+# .env.local-copy (not committed) sets the ports and the address, for example:
+#   SERVER_SITE=:80
+#   SERVER_HTTP_PORT=8095
+#   SERVER_HTTPS_PORT=8096
+#   SERVER_PUBLIC_URL=http://localhost:8095
+#   CONSOLE_PORT=8083
+#   N8N_PORT=5682
+#   MOCK_REGULATORS_PORT=8093
+#   MOCK_JIRA_PORT=8094
+
+services:
+  postgres:
+    container_name: regcopy-postgres
+  collector:
+    container_name: regcopy-collector
+  console:
+    container_name: regcopy-console
+  mock-regulators:
+    container_name: regcopy-mock-regulators

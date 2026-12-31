@@ -1,7 +1,8 @@
 {% extends "base.html" %}
+{% import "_ui.html" as ui %}
 {% block title %}What applies{% endblock %}
 {% block content %}
-<p class="muted"><a href="/gaps">Gap assessment</a> › What applies</p>
+<p class="crumbs"><a href="/gaps">Assessments</a> › What applies</p>
 <h1>What applies</h1>
 <p class="lead">Worked out by code, not by the AI: for the organisation in every market it operates in, and for each AI system in
    each market where it is used, from its role, use and characteristics in the inventory. Untick anything that does not apply to
@@ -14,13 +15,28 @@
 <div class="flash err">No requirement packs imported yet. Import them on the <a href="/gaps">Gap assessment</a> page.</div>
 {% endif %}
 
-<form method="post" action="/gaps/assess">
+{% set n_applies = ctx.rows|selectattr("status", "equalto", "applies")|list|length %}
+{% set n_upcoming = ctx.rows|selectattr("status", "equalto", "upcoming")|list|length %}
+{% set n_na = ctx.rows|selectattr("status", "equalto", "not_applicable")|list|length %}
+{% if by_subject %}
+<div class="kpis">
+  {{ ui.kpi("Apply now", n_applies, "requirement checks to assess", "accent", "list-checks") }}
+  {{ ui.kpi("Not in force yet", n_upcoming, "listed as upcoming", "partial", "history") }}
+  {{ ui.kpi("Not applicable", n_na, "checked, with the reason", "no_evidence", "x") }}
+  {{ ui.kpi("Documents", n_docs, "the AI rates these", "blue", "file") }}
+</div>
+<nav class="tabs" aria-label="Jump to">
+  {% for code, rows in by_subject %}<a href="#s-{{ code or 'org' }}">{{ ui.icon("bot" if code else "building", "ic sm") }}{{ code or "Organisation" }} <span class="count">{{ rows|selectattr("status", "equalto", "applies")|list|length }}</span></a>{% endfor %}
+</nav>
+{% endif %}
+
+<form method="post" action="/gaps/assess" id="assess-form">
 {% for code, rows in by_subject %}
   {% set system = ctx.systems.get(code) if code else None %}
   {% set applies = rows|selectattr("status", "equalto", "applies")|list %}
   {% set upcoming = rows|selectattr("status", "equalto", "upcoming")|list %}
   {% set na = rows|selectattr("status", "equalto", "not_applicable")|list %}
-  <section class="card">
+  <section class="card" id="s-{{ code or 'org' }}">
     {% if system %}
       <h2><code>{{ system.code }}</code> {{ system.name }}</h2>
       <p class="muted small">{{ system.role }} · {{ categories[system.use_category][0] }}{% if categories[system.use_category][1] %} · <strong>high-risk under the EU AI Act ({{ categories[system.use_category][1] }})</strong>{% endif %} · used in {{ system.markets|join(", ") }}</p>
@@ -58,6 +74,14 @@
 {% endfor %}
 
 {% if by_subject %}
+<div class="startbar">
+  <span>{{ ui.icon("list-checks") }} <strong id="n-sel">{{ n_applies }}</strong> of {{ n_applies }} checks ticked · {{ n_docs }} document{{ "" if n_docs == 1 else "s" }}</span>
+  <button class="primary" form="assess-form"{% if not n_docs %} disabled{% endif %}>{{ ui.icon("play", "ic sm") }} Start the assessment</button>
+</div>
+<script>
+(() => { const f = document.getElementById("assess-form"), n = document.getElementById("n-sel");
+  const upd = () => n.textContent = f.querySelectorAll('input[name="sel"]:checked').length; f.addEventListener("change", upd); upd(); })();
+</script>
 <section class="card intro">
   <h2>Start the assessment</h2>
   {% if not n_docs %}<p class="error">Upload at least one document first: the assessment rates your documents.</p>{% endif %}
